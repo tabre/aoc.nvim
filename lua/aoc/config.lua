@@ -12,7 +12,8 @@ local M = {
 }
 
 local function __index_config (tb, k)
-	local prop = tb._config[k]
+	local cfg = rawget(tb, "_config")
+	local prop = cfg and cfg[k]
 	if not prop then
 		local default = DEFAULTS[k]
 		if default then
