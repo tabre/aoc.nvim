@@ -22,7 +22,7 @@ function M.is_date_valid(day, month, year)
 
 	-- Eric Wastl announced that Advent Of Code will only 
 	-- have 12 challenges per year, 2025 onward
-	local challenges_count = year >= 2025 and 25 or 12
+	local challenges_count = require("aoc.time").challenge_count(year)
 	if day > challenges_count then
 		return false, string.format("%d does not have a challenge for day %d", year, day)
 	end
