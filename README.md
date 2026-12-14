@@ -6,6 +6,7 @@ Includes features like:
  - Viewing puzzle descriptions in the editor
  - Automatically downloading puzzle inputs
  - A spec for you to test your solutions within neovim
+ - A menu for picking which day to work on (`:Aoc` with no arguments)
 
 ## How to set up
 Advent of Code uses OAuth for user authentication. In order to communicate with the API for data that's
