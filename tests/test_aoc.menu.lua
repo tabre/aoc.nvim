@@ -1,11 +1,20 @@
 local eq, fin = MiniTest.expect.equality, MiniTest.finally
 
 local menu
+local answers = {}
 
 local T = MiniTest.new_set {
 	hooks = {
 		pre_once = function ()
+			package.loaded["aoc.storage"] = {
+				get_answer = function (day, year, level)
+					return answers[string.format("%d/%d/%d", year, day, level)]
+				end,
+			}
 			menu = require "aoc.menu"
+		end,
+		pre_case = function ()
+			answers = {}
 		end,
 	},
 }
@@ -23,6 +32,19 @@ T["Building items for 2025 onward"] = function ()
 
 	eq(#items, 12)
 	eq(items[12].day, 12)
+	eq(items[12].label, "Day 12")
+end
+
+T["solved days show their stars"] = function ()
+	answers["2026/3/1"] = "an answer"
+	local items = menu.build_items(2026)
+
+	eq(items[3].label, "★ Day 3")
+	eq(items[4].label, "Day 4")
+
+	answers["2026/3/2"] = "another answer"
+	items = menu.build_items(2026)
+	eq(items[3].label, "★★ Day 3")
 end
 
 T["Opening a menu shows the header and one row per item"] = function ()

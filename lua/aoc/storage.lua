@@ -7,21 +7,36 @@ function M.is_initialized ()
 end
 
 local function load_answers ()
-	local lines = vim.fn.readfile(M._answers_file)
-	local out = ""
-	for _, v in ipairs(lines) do
-		out = out .. v
+	if not M.is_initialized() then
+		return nil
 	end
-	return vim.json.decode(out)
+
+	local ok, decoded = pcall(function ()
+		local out = table.concat(vim.fn.readfile(M._answers_file))
+		return vim.json.decode(out)
+	end)
+
+	if not ok then
+		-- a corrupt answers.json should not stop the plugin from working
+		return nil
+	end
+	return decoded
 end
 
----Get the answer for for a specific part of a challenge
+---Get the answer for a specific part of a challenge. Returns nil when it is unknown.
 ---@param day integer
 ---@param year integer
 ---@param level 1|2
----@return string
+---@return string?
 function M.get_answer (day, year, level)
-	return load_answers()[tostring(year)][tostring(day)][tostring(level)]
+	local answers = load_answers()
+	if not answers then
+		return nil
+	end
+
+	local year_node = answers[tostring(year)]
+	local day_node = year_node and year_node[tostring(day)]
+	return day_node and day_node[tostring(level)]
 end
 
 local function add_or_insert (tbl, value, ...)
@@ -40,10 +55,7 @@ local function add_or_insert (tbl, value, ...)
 end
 
 function M.set_answer (day, year, level, answer)
-	local current_answers = {}
-	if M.is_initialized() then
-		current_answers = load_answers()
-	end
+	local current_answers = load_answers() or {}
 
 	-- current_answers[year][day][level] = answer
 	add_or_insert(current_answers, answer, year, day, level)

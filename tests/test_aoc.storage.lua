@@ -20,12 +20,26 @@ local T = MiniTest.new_set {
 
 T["Storing an answer"] = function ()
 	eq(storage.is_initialized(), false)
-	expect.error(function ()
-		storage.get_answer(1, 2015)
-	end)
+	eq(storage.get_answer(1, 2015, 1), nil)
 
 	storage.set_answer(1, 2015, 1, "Fake Answer")
 	eq(storage.is_initialized(), true)
+	eq(storage.get_answer(1, 2015, 1), "Fake Answer")
+end
+
+T["unknown answers return nil"] = function ()
+	storage.set_answer(1, 2015, 1, "Fake Answer")
+	eq(storage.get_answer(1, 2015, 2), nil)
+	eq(storage.get_answer(2, 2015, 1), nil)
+	eq(storage.get_answer(1, 2016, 1), nil)
+end
+
+T["a corrupt answers.json is handled gracefully"] = function ()
+	vim.fn.writefile({ "{ not json" }, storage._answers_file)
+	eq(storage.get_answer(1, 2015, 1), nil)
+
+	-- writing still works and replaces the corrupt file
+	storage.set_answer(1, 2015, 1, "Fake Answer")
 	eq(storage.get_answer(1, 2015, 1), "Fake Answer")
 end
 

@@ -1,5 +1,6 @@
 ---Floating menu for picking a challenge day, in the style of Lazy or Mason.
 local time = require "aoc.time"
+local storage = require "aoc.storage"
 
 local M = {}
 
@@ -8,13 +9,22 @@ local ns = vim.api.nvim_create_namespace("aoc.menu")
 vim.api.nvim_set_hl(0, "AocMenuHeader", { link = "Title", default = true })
 vim.api.nvim_set_hl(0, "AocMenuSelected", { link = "PmenuSel", default = true })
 
----Builds the menu entries for a given year.
+---Builds the menu entries for a given year. Days with solved parts show their stars.
 ---@param year integer
 ---@return { day: integer, label: string }[]
 function M.build_items (year)
 	local items = {}
 	for day = 1, time.challenge_count(year) do
-		table.insert(items, { day = day, label = string.format("Day %d", day) })
+		local stars = ""
+		if storage.get_answer(day, year, 1) then
+			stars = "★"
+		end
+		if storage.get_answer(day, year, 2) then
+			stars = stars .. "★"
+		end
+
+		local label = stars ~= "" and stars .. " Day " .. day or string.format("Day %d", day)
+		table.insert(items, { day = day, label = label })
 	end
 
 	return items
