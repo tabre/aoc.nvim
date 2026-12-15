@@ -43,4 +43,18 @@ T["a corrupt answers.json is handled gracefully"] = function ()
 	eq(storage.get_answer(1, 2015, 1), "Fake Answer")
 end
 
+T["get_answers reads the file once"] = function ()
+	eq(storage.get_answers(), {})
+
+	storage.set_answer(1, 2015, 1, "Fake Answer")
+	eq(storage.get_answers()["2015"]["1"]["1"], "Fake Answer")
+
+	-- a missing or corrupt file is an empty table, not nil
+	vim.fn.delete(storage._answers_file)
+	eq(storage.get_answers(), {})
+
+	vim.fn.writefile({ "{ not json" }, storage._answers_file)
+	eq(storage.get_answers(), {})
+end
+
 return T

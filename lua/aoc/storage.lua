@@ -6,9 +6,11 @@ function M.is_initialized ()
 	return vim.fn.filereadable(M._answers_file) == 1
 end
 
-local function load_answers ()
+---Reads the answers file. Returns an empty table when it is missing or corrupt.
+---@return table
+function M.get_answers ()
 	if not M.is_initialized() then
-		return nil
+		return {}
 	end
 
 	local ok, decoded = pcall(function ()
@@ -18,7 +20,7 @@ local function load_answers ()
 
 	if not ok then
 		-- a corrupt answers.json should not stop the plugin from working
-		return nil
+		return {}
 	end
 	return decoded
 end
@@ -29,10 +31,7 @@ end
 ---@param level 1|2
 ---@return string?
 function M.get_answer (day, year, level)
-	local answers = load_answers()
-	if not answers then
-		return nil
-	end
+	local answers = M.get_answers()
 
 	local year_node = answers[tostring(year)]
 	local day_node = year_node and year_node[tostring(day)]
@@ -55,7 +54,7 @@ local function add_or_insert (tbl, value, ...)
 end
 
 function M.set_answer (day, year, level, answer)
-	local current_answers = load_answers() or {}
+	local current_answers = M.get_answers()
 
 	-- current_answers[year][day][level] = answer
 	add_or_insert(current_answers, answer, year, day, level)
