@@ -40,4 +40,8 @@ T["Searching for config"] = function ()
 	eq(conf.get.callback, nil)
 end
 
+T["the default inputs_dir is the current directory"] = function ()
+	eq(conf.get.inputs_dir, "")
+end
+
 return T

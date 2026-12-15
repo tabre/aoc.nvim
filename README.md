@@ -9,13 +9,15 @@ Includes features like:
  - A menu for picking which day to work on (`:Aoc` with no arguments), which shows `★` for solved days
  - Staying inside neovim; the browser is only an explicit fallback with `gx` from the puzzle buffer
 
-Each day keeps all of its files in its own folder under `inputs_dir`, for example:
+Each day keeps all of its files in its own folder in the current directory, for example:
 
 ```
 2026/day01/
 ├── puzzle.md
 └── input.txt
 ```
+
+`inputs_dir` is optional. When it is set the year folders are created under it instead, otherwise they go straight into the current directory.
 
 The puzzle file is only rewritten when the page on the server has changed, so notes you add to it survive `:Aoc` runs.
 

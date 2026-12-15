@@ -4,7 +4,8 @@ local DEFAULTS = {
 	year = function ()
 		return require("aoc.time"):today().year
 	end,
-	inputs_dir = "inputs",
+	-- an empty inputs_dir puts the day folders in the current directory
+	inputs_dir = "",
 }
 
 local M = {

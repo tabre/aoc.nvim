@@ -41,7 +41,7 @@ local T = MiniTest.new_set {
 		end,
 
 		post_case = function ()
-			vim.fn.delete(conf.get.inputs_dir, "rf")
+			vim.fn.delete("test_inputs", "rf")
 			presented_results = {}
 			submitted_answer_stack = {}
 			stored_answers = {}
@@ -75,6 +75,7 @@ T["Run Tests"] = MiniTest.new_set {}
 T["Run Tests"]["Runs callback for both parts"] = function ()
 	local call_stack = {}
 	conf:_test_config {
+		inputs_dir = "test_inputs",
 		callback = function (day, level, input, year)
 			table.insert(call_stack, { day, level, input, year })
 			if level == 1 then
@@ -113,6 +114,7 @@ end
 T["Run Tests"]["Runs vim.system with formatted command"] = function ()
 	local cmd_stack = {}
 	conf:_test_config {
+		inputs_dir = "test_inputs",
 		command = { "{day}", "{level}", "{input}", "{year}" },
 	}
 	local og_system = vim.system

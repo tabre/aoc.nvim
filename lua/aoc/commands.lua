@@ -1,6 +1,10 @@
 local M = {}
 
 local function day_dir (day, year, inputs_dir)
+	if inputs_dir == "" then
+		return string.format("%d/day%02d", year, day)
+	end
+
 	return string.format("%s/%d/day%02d", inputs_dir, year, day)
 end
 
@@ -83,7 +87,7 @@ end
 ---The puzzle is only rewritten when the fetched page differs from the cached copy.
 ---@param day integer The day index of the challenge. [1, 25] if doing years [2015, 2025). Otherwise it's [1, 12]
 ---@param year integer The year index of the challenge. Challenges are from 2015 onward.
----@param inputs_dir string The path where the day folders will be saved.
+---@param inputs_dir string Where the day folders are saved. An empty string uses the current directory.
 function M.pull_up_challenge (day, year, inputs_dir)
 	local api = require "aoc.api"
 	if not api.is_logged_in() then

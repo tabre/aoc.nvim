@@ -34,23 +34,24 @@ local T = MiniTest.new_set {
 			package.loaded["aoc.api"] = api
 		end,
 		post_case = function ()
-			vim.fn.delete("inputs", "rf")
+			vim.fn.delete("2026", "rf")
+			vim.fn.delete("test_inputs", "rf")
 			package.loaded["aoc.api"] = nil
 		end,
 	},
 }
 
-T["pull_up_challenge creates the day folder"] = function ()
-	cmd.pull_up_challenge(1, 2026, "inputs")
+T["pull_up_challenge creates the day folder in the current directory"] = function ()
+	cmd.pull_up_challenge(1, 2026, "")
 	fin(function ()
 		vim.cmd "bd!"
 	end)
 
-	eq(vim.fn.filereadable("inputs/2026/day01/input.txt"), 1)
-	eq(vim.fn.readfile("inputs/2026/day01/input.txt")[1], "Fake Input: D1Y2026")
-	eq(cmd.has_input(1, 2026, "inputs"), true)
+	eq(vim.fn.filereadable("2026/day01/input.txt"), 1)
+	eq(vim.fn.readfile("2026/day01/input.txt")[1], "Fake Input: D1Y2026")
+	eq(cmd.has_input(1, 2026, ""), true)
 
-	local puzzle = vim.fn.readfile("inputs/2026/day01/puzzle.md")
+	local puzzle = vim.fn.readfile("2026/day01/puzzle.md")
 	eq(puzzle[1], "# Day 1: The Half-Witted Sleigh")
 	eq(puzzle[3], "## Part 1")
 	eq(puzzle[4], "First article.")
@@ -63,26 +64,27 @@ T["pull_up_challenge creates the day folder"] = function ()
 end
 
 T["the puzzle is only rewritten when the page changed"] = function ()
-	cmd.pull_up_challenge(2, 2026, "inputs")
+	-- a configured inputs_dir still nests the year folders under it
+	cmd.pull_up_challenge(2, 2026, "test_inputs")
 	fin(function ()
 		vim.cmd "bd!"
 	end)
 
 	-- mark the rendered file, then re-run with an unchanged page
-	vim.fn.writefile({ "sentinel" }, "inputs/2026/day02/puzzle.md")
+	vim.fn.writefile({ "sentinel" }, "test_inputs/2026/day02/puzzle.md")
 	api.read_cached_page = function ()
 		return mock_page
 	end
-	cmd.pull_up_challenge(2, 2026, "inputs")
-	eq(vim.fn.readfile("inputs/2026/day02/puzzle.md")[1], "sentinel")
+	cmd.pull_up_challenge(2, 2026, "test_inputs")
+	eq(vim.fn.readfile("test_inputs/2026/day02/puzzle.md")[1], "sentinel")
 
 	-- a changed page (like a part 2 unlock) re-renders the file
 	api.get_challenge_page = function ()
 		return '<article class="day-desc"><p>New part two.</p></article>'
 	end
-	cmd.pull_up_challenge(2, 2026, "inputs")
+	cmd.pull_up_challenge(2, 2026, "test_inputs")
 
-	local puzzle = vim.fn.readfile("inputs/2026/day02/puzzle.md")
+	local puzzle = vim.fn.readfile("test_inputs/2026/day02/puzzle.md")
 	eq(puzzle[1], "# Advent of Code 2026 — Day 2")
 	eq(puzzle[4], "New part two.")
 end
