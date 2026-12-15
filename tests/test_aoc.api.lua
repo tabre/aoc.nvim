@@ -143,29 +143,39 @@ T["Challenge Data"]["the page cache round trips"] = function ()
 	expect.equality(api.read_cached_page(9, 2015), nil)
 end
 
+T["Challenge Data"]["parsing verdicts"] = function ()
+	local correct = api.parse_verdict(
+		[[<article><p>Your answer <code>42</code> is correct! Also, the second half is ready! Please <a href="/2025/day/1#part2">refresh</a> this page to see it!</p></article>]]
+	)
+	expect.equality(correct.status, "correct")
+	expect.equality(correct.unlock, true)
+
+	local wrong = api.parse_verdict("<article><p>Your answer <code>42</code> is incorrect.</p></article>")
+	expect.equality(wrong.status, "wrong")
+	expect.equality(wrong.unlock, false)
+
+	local limited = api.parse_verdict(
+		[[<article><p>To prevent overloading the server, you can only submit one answer every 5 minutes; you have to wait.</p></article>]]
+	)
+	expect.equality(limited.status, "rate_limited")
+end
+
 T["Challenge Data"]["submitting answers"] = function ()
 	api.set_session "Fake Cookie"
-	local og_open = vim.ui.open
-	local file_ending
-	vim.ui.open = function (path, _opts)
-		-- should save the html response and open it in the broswer
-		file_ending = string.match(path, "%.html$")
-	end
-	finally(function ()
-		vim.ui.open = og_open
-	end)
 
-	api.submit_answer(1, 2025, "6969", 1)
+	mock_response_body = "<article><p>Your answer <code>6969</code> is correct!</p></article>"
+	local verdict = api.submit_answer(1, 2025, "6969", 1)
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1/answer")
 	expect.equality(last_request.opts.body, "level=1&answer=6969")
 	expect.equality(last_request.opts.headers["Content-Type"], "application/x-www-form-urlencoded")
-	expect.equality(file_ending, ".html")
+	expect.equality(verdict.status, "correct")
 
-	api.submit_answer(7, 2020, "8008135", 2)
+	mock_response_body = "<article><p>Your answer <code>8008135</code> is incorrect.</p></article>"
+	verdict = api.submit_answer(7, 2020, "8008135", 2)
 	expect.equality(last_request.opts.headers["Content-Type"], "application/x-www-form-urlencoded")
 	expect.equality(last_request.url, "https://adventofcode.com/2020/day/7/answer")
 	expect.equality(last_request.opts.body, "level=2&answer=8008135")
-	expect.equality(file_ending, ".html")
+	expect.equality(verdict.status, "wrong")
 end
 
 return T

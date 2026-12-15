@@ -110,12 +110,34 @@ function M.write_cached_page (day, year, html)
 	vim.fn.writefile(vim.split(html, "\n"), page_cache_fname(day, year))
 end
 
+---Parses the response HTML of an answer submission into a verdict.
+---@param html string
+---@return { status: "correct"|"wrong"|"rate_limited", unlock: boolean, message: string }
+function M.parse_verdict (html)
+	local text = require("aoc.render").to_text(html)
+	local lower = string.lower(text)
+
+	local status = "wrong"
+	if lower:find("is correct", 1, true) then
+		status = "correct"
+	elseif lower:find("wait", 1, true) or lower:find("too many", 1, true) then
+		status = "rate_limited"
+	end
+
+	return {
+		status = status,
+		unlock = lower:find("second half is ready", 1, true) ~= nil,
+		message = text,
+	}
+end
+
 ---Sends a POST request to Advent Of Code with the level & answer in 
----form data.
+---form data and returns the parsed verdict.
 ---@param day integer day index
 ---@param year integer year index
 ---@param answer string the answer captured from the user's solution
 ---@param level 1|2 submits to level 1 if false
+---@return { status: "correct"|"wrong"|"rate_limited", unlock: boolean, message: string }
 function M.submit_answer (day, year, answer, level)
 	local curl = require "plenary.curl"
 
@@ -129,10 +151,7 @@ function M.submit_answer (day, year, answer, level)
 		body = formdata,
 	})
 
-	local res_fname = vim.fn.tempname() .. ".html"
-	vim.fn.writefile({ response.body }, res_fname)
-
-	vim.ui.open(res_fname)
+	return M.parse_verdict(response.body)
 end
 
 return M
