@@ -5,6 +5,7 @@ M._session = nil
 local data_dir = vim.fn.stdpath "data" .. "/aoc.nvim/"
 M._session_file = data_dir .. "session.txt"
 M._pages_dir = data_dir .. "pages"
+M._stars_file = data_dir .. "stars.json"
 
 local function page_cache_fname (day, year)
 	return string.format("%s/%d-%d.html", M._pages_dir, year, day)
@@ -108,6 +109,114 @@ function M.write_cached_page (day, year, html)
 	end
 
 	vim.fn.writefile(vim.split(html, "\n"), page_cache_fname(day, year))
+end
+
+---Reads the cached star counts. Returns an empty table when it is missing or corrupt.
+---@return table<string, { fetched: integer, days: table<string, integer> }>
+function M.get_star_cache ()
+	if vim.fn.filereadable(M._stars_file) == 0 then
+		return {}
+	end
+
+	local ok, decoded = pcall(function ()
+		local out = table.concat(vim.fn.readfile(M._stars_file))
+		return vim.json.decode(out)
+	end)
+
+	if not ok then
+		-- a corrupt cache should not stop the plugin from working
+		return {}
+	end
+
+	return decoded
+end
+
+---Writes the star counts of a year into the cache.
+---@param year integer
+---@param days table<string, integer> The number of stars for each day that has any
+function M.write_star_cache (year, days)
+	if vim.fn.isdirectory(data_dir) == 0 then
+		vim.fn.mkdir(data_dir, "p")
+	end
+
+	local cache = M.get_star_cache()
+	cache[tostring(year)] = { fetched = os.time(), days = days }
+
+	vim.fn.writefile({ vim.json.encode(cache) }, M._stars_file)
+end
+
+---Parses the star counts from a calendar page. Days without stars are not included.
+---The page only marks a day when it is for an account, so a logged out page gives nothing.
+---@param html string
+---@return table<string, integer>
+function M.parse_stars (html)
+	local days = {}
+
+	for label, attrs in html:gmatch('<a aria%-label="([^"]*)"([^>]*)>') do
+		local day = label:match("^Day (%d+)")
+		if not day then
+			goto continue
+		end
+
+		local count = 0
+		local words = label:match(", ([%w]+) star")
+		if words then
+			count = words == "two" and 2 or 1
+		elseif attrs:find("calendar%-verycomplete") then
+			count = 2
+		elseif attrs:find("calendar%-complete") then
+			count = 1
+		end
+
+		if count > 0 then
+			days[day] = count
+		end
+
+		::continue::
+	end
+
+	return days
+end
+
+---Requests the calendar page for a year and caches what it says about stars.
+---@param year integer
+---@param cb fun(days: table?)|nil When given the request is async and this returns nothing
+---@return table? The parsed counts, or nil when there is no session or the request fails
+function M.fetch_stars (year, cb)
+	if not M.is_logged_in() then
+		return nil
+	end
+
+	local url = string.format("https://adventofcode.com/%d", year)
+	local headers = {
+		["Cookie"] = M.get_session(),
+	}
+
+	local update = function (html)
+		local days = M.parse_stars(html)
+		M.write_star_cache(year, days)
+		return days
+	end
+
+	if cb then
+		require("plenary.curl").get(url, {
+			headers = headers,
+			cb = function (response)
+				cb(update(response.body))
+			end,
+		})
+		return nil
+	end
+
+	local ok, response = pcall(function ()
+		return require("plenary.curl").get(url, { headers = headers })
+	end)
+
+	if not ok then
+		return nil
+	end
+
+	return update(response.body)
 end
 
 ---Parses the response HTML of an answer submission into a verdict.

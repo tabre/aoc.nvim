@@ -6,10 +6,12 @@ local T = MiniTest.new_set {
 			api = require "aoc.api"
 			api._session_file = "session.txt"
 			api._pages_dir = "pages"
+			api._stars_file = "stars.json"
 		end,
 		post_case = function ()
 			vim.fn.delete(api._session_file)
 			vim.fn.delete(api._pages_dir, "rf")
+			vim.fn.delete(api._stars_file)
 		end,
 	},
 }
@@ -72,9 +74,13 @@ local mock_curl = {
 		if mock_get_fails then
 			error("network down")
 		end
-		return {
+		local response = {
 			body = mock_response_body,
 		}
+		if opts.cb then
+			opts.cb(response)
+		end
+		return response
 	end,
 
 	post = function (url, opts)
@@ -141,6 +147,71 @@ T["Challenge Data"]["the page cache round trips"] = function ()
 	api.write_cached_page(3, 2024, "line one\nline two")
 	expect.equality(api.read_cached_page(3, 2024), "line one\nline two")
 	expect.equality(api.read_cached_page(9, 2015), nil)
+end
+
+T["Challenge Data"]["parsing stars from a calendar page"] = function ()
+	local html = [[
+<a aria-label="Day 1, two stars" href="/2024/day/1" class="calendar-day1 calendar-verycomplete">art</a>
+<a aria-label="Day 2, one star" href="/2024/day/2" class="calendar-day2 calendar-complete">art</a>
+<a aria-label="Day 3" href="/2024/day/3" class="calendar-day3"><span class="calendar-mark-complete">*</span><span class="calendar-mark-verycomplete">*</span></a>
+]]
+	expect.equality(api.parse_stars(html), { ["1"] = 2, ["2"] = 1 })
+
+	-- the classes are what an account page marks a solved day with
+	expect.equality(
+		api.parse_stars('<a aria-label="Day 4" href="/2024/day/4" class="calendar-day4 calendar-verycomplete">art</a>'),
+		{ ["4"] = 2 }
+	)
+
+	-- a logged out page has the decorative marks and nothing else
+	expect.equality(
+		api.parse_stars('<a aria-label="Day 5" href="/2024/day/5"><span class="calendar-mark-complete">*</span></a>'),
+		{}
+	)
+end
+
+T["Challenge Data"]["the star cache round trips"] = function ()
+	expect.equality(api.get_star_cache(), {})
+
+	api.write_star_cache(2024, { ["1"] = 2 })
+	expect.equality(api.get_star_cache()["2024"].days, { ["1"] = 2 })
+
+	-- a corrupt cache is an empty table
+	vim.fn.writefile({ "{ not json" }, api._stars_file)
+	expect.equality(api.get_star_cache(), {})
+end
+
+T["Challenge Data"]["fetching stars caches what the page says"] = function ()
+	api.set_session "Fake Cookie"
+
+	mock_response_body = '<a aria-label="Day 1, one star" href="/2015/day/1" class="calendar-day1 calendar-complete">art</a>'
+	local days = api.fetch_stars(2015)
+	expect.equality(last_request.url, "https://adventofcode.com/2015")
+	expect.equality(last_request.opts.headers.Cookie, "Fake Cookie")
+	expect.equality(days, { ["1"] = 1 })
+	expect.equality(api.get_star_cache()["2015"].days, { ["1"] = 1 })
+
+	-- a failed request caches nothing and returns nothing
+	mock_get_fails = true
+	expect.equality(api.fetch_stars(2015), nil)
+
+	-- nothing is requested without a session
+	vim.fn.delete(api._session_file)
+	expect.equality(api.fetch_stars(2015), nil)
+end
+
+T["Challenge Data"]["async star requests use the callback"] = function ()
+	api.set_session "Fake Cookie"
+	mock_response_body =
+		'<a aria-label="Day 2, two stars" href="/2024/day/2" class="calendar-day2 calendar-verycomplete">art</a>'
+
+	local got
+	expect.equality(api.fetch_stars(2024, function (days)
+		got = days
+	end), nil)
+
+	expect.equality(last_request.url, "https://adventofcode.com/2024")
+	expect.equality(got, { ["2"] = 2 })
 end
 
 T["Challenge Data"]["parsing verdicts"] = function ()
