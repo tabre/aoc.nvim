@@ -6,7 +6,7 @@ Includes features like:
  - Viewing puzzle descriptions in the editor as saved markdown files
  - Automatically downloading puzzle inputs
  - A spec for you to test your solutions within neovim, with answers submitted and verdicts shown in a results buffer
- - A menu for picking which year and day to work on (`:Aoc` with no arguments). Solved parts show `★`, and years show their total
+ - A menu for picking which year and day to work on (`:Aoc` with no arguments), showing `★` counts from your Advent of Code account
  - Staying inside neovim; the browser is only an explicit fallback with `gx` from the puzzle buffer
 
 Each day keeps all of its files in its own folder in the current directory, for example:
@@ -20,6 +20,8 @@ Each day keeps all of its files in its own folder in the current directory, for 
 `inputs_dir` is optional. When it is set the year folders are created under it instead, otherwise they go straight into the current directory.
 
 The puzzle file is only rewritten when the page on the server has changed, so notes you add to it survive `:Aoc` runs.
+
+Star counts come from each year's calendar page, one request per year, cached in `stars.json` in the plugin's data directory. A year is requested the first time the menu is opened, then refreshed at most once an hour; until a page has been fetched the answers this plugin submitted are used instead.
 
 ## How to set up
 Advent of Code uses OAuth for user authentication. In order to communicate with the API for data that's

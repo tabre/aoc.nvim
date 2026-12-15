@@ -3,6 +3,8 @@ local eq, fin = MiniTest.expect.equality, MiniTest.finally
 local menu
 local time
 local answers = {}
+local star_cache = {}
+local requested = {}
 
 local T = MiniTest.new_set {
 	hooks = {
@@ -12,10 +14,21 @@ local T = MiniTest.new_set {
 					return answers
 				end,
 			}
+			package.loaded["aoc.api"] = {
+				get_star_cache = function ()
+					return star_cache
+				end,
+				fetch_stars = function (year, cb)
+					table.insert(requested, { year, cb ~= nil })
+					return nil
+				end,
+			}
 			menu = require "aoc.menu"
 		end,
 		pre_case = function ()
 			answers = {}
+			star_cache = {}
+			requested = {}
 
 			time = require "aoc.time"
 			time:_test_today(15, 12, 2026)
@@ -33,14 +46,35 @@ T["Years are listed newest first from 2015"] = function ()
 end
 
 T["years show their total stars"] = function ()
-	answers["2026"] = {
-		["3"] = { ["1"] = "an answer", ["2"] = "another answer" },
-		["4"] = { ["1"] = "one more" },
+	star_cache["2026"] = {
+		fetched = os.time(),
+		days = { ["3"] = 2, ["4"] = 1 },
 	}
 
 	local items = menu.build_years()
 	eq(items[1].label, "2026 ★3")
 	eq(items[2].label, "2025")
+end
+
+T["uncached years are requested and cached ones are not"] = function ()
+	menu.build_years()
+
+	-- nothing is cached yet, so every year is asked for
+	eq(#requested, 12)
+
+	-- a fresh cache is used as it is
+	for year = 2015, 2026 do
+		star_cache[tostring(year)] = { fetched = os.time(), days = {} }
+	end
+	requested = {}
+	menu.build_years()
+	eq(requested, {})
+
+	-- a stale entry is refreshed in the background
+	star_cache["2025"] = { fetched = os.time() - 7200, days = {} }
+	requested = {}
+	menu.build_years()
+	eq(requested, { { 2025, true } })
 end
 
 T["Building items for years before 2025"] = function ()
@@ -69,6 +103,21 @@ T["solved days show their stars"] = function ()
 	answers["2026"]["3"]["2"] = "another answer"
 	items = menu.build_items(2026)
 	eq(items[3].label, "★★ Day 3")
+end
+
+T["the calendar page is preferred over the stored answers"] = function ()
+	answers["2026"] = { ["3"] = { ["1"] = "an answer" } }
+	star_cache["2026"] = { fetched = os.time(), days = { ["3"] = 2 } }
+
+	local items = menu.build_items(2026)
+	eq(items[3].label, "★★ Day 3")
+
+	-- a part solved with this plugin still counts when the cached page is older than it
+	star_cache["2026"].days = { ["4"] = 1 }
+	answers["2026"]["5"] = { ["1"] = "an answer" }
+	items = menu.build_items(2026)
+	eq(items[4].label, "★ Day 4")
+	eq(items[5].label, "★ Day 5")
 end
 
 T["Opening a menu shows the header and one row per item"] = function ()

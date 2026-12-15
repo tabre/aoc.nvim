@@ -165,6 +165,15 @@ T["Aoc menu"]["picks a year, then a day within it"] = function ()
 		menu.open = og_open
 	end)
 
+	-- no network while building the year list
+	local api = require "aoc.api"
+	local og_cache, og_fetch = api.get_star_cache, api.fetch_stars
+	fin(function ()
+		api.get_star_cache, api.fetch_stars = og_cache, og_fetch
+	end)
+	api.get_star_cache = function () return {} end
+	api.fetch_stars = function () return nil end
+
 	local prompts = {}
 	menu.open = function (prompt, items, on_select)
 		table.insert(prompts, prompt)
