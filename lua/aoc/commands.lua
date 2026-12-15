@@ -140,18 +140,69 @@ function M.test_challenge_with_command (day, year, level, input, command)
 	return obj.stdout
 end
 
+local VERDICTS = {
+	correct = "correct!",
+	wrong = "wrong",
+	rate_limited = "rate limited (you have to wait)",
+}
+
+local function verdict_text (verdict)
+	local text = VERDICTS[verdict.status] or verdict.status
+	if verdict.unlock then
+		text = text .. " — part 2 unlocked"
+	end
+	return text
+end
+
+M._results_buf = nil
+
+local function show_results (lines)
+	if not M._results_buf or not vim.api.nvim_buf_is_valid(M._results_buf) then
+		M._results_buf = vim.api.nvim_create_buf(false, true)
+	end
+
+	vim.api.nvim_buf_set_lines(M._results_buf, 0, -1, false, lines)
+	vim.bo[M._results_buf].modifiable = false
+
+	local win = vim.fn.bufwinid(M._results_buf)
+	if win == -1 then
+		-- there is no window to split in headless usage, so the buffer alone is shown
+		local ok, opened = pcall(vim.api.nvim_open_win, M._results_buf, false, { split = "top", height = math.min(#lines + 1, 12) })
+		if ok then
+			vim.wo[opened].winfixheight = true
+		end
+	end
+
+	vim.keymap.set("n", "q", function ()
+		vim.cmd "close"
+	end, { buffer = M._results_buf, nowait = true })
+end
+
+---Writes the test results and submission verdicts to a scratch buffer.
+---@param day integer
+---@param year integer
+---@param results { level: 1|2, answer: string?, verdict: { status: string, unlock: boolean }? }[]
 function M.present_results (day, year, results)
-	local prompt = string.format("Day %d %d\n", day, year)
-	local part1, part2 = unpack(results)
+	local lines = { string.format("Advent of Code %d — Day %d", year, day) }
 
-	if part1 then
-		prompt = prompt .. string.format("Part 1: %s\n", part1)
-	end
-	if part2 then
-		prompt = prompt .. string.format("Part 2: %s\n", part2)
+	local summary = {}
+	for _, row in ipairs(results) do
+		local line = string.format("Part %d: %s", row.level, row.answer or "(no answer)")
+		if row.verdict then
+			line = line .. " — " .. verdict_text(row.verdict)
+			table.insert(summary, string.format("p%d %s", row.level, row.verdict.status))
+		end
+		table.insert(lines, line)
 	end
 
-	vim.print(prompt)
+	if #summary > 0 then
+		vim.notify(
+			string.format("Day %d %d: %s", day, year, table.concat(summary, ", ")),
+			vim.log.levels.INFO
+		)
+	end
+
+	show_results(lines)
 end
 
 return M

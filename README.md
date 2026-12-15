@@ -3,10 +3,21 @@
 A convenient plugin for working on your advent of code solutions in neovim.
 
 Includes features like:
- - Viewing puzzle descriptions in the editor
+ - Viewing puzzle descriptions in the editor as saved markdown files
  - Automatically downloading puzzle inputs
- - A spec for you to test your solutions within neovim
- - A menu for picking which day to work on (`:Aoc` with no arguments)
+ - A spec for you to test your solutions within neovim, with answers submitted and verdicts shown in a results buffer
+ - A menu for picking which day to work on (`:Aoc` with no arguments), which shows `★` for solved days
+ - Staying inside neovim; the browser is only an explicit fallback with `gx` from the puzzle buffer
+
+Each day keeps all of its files in its own folder under `inputs_dir`, for example:
+
+```
+2026/day01/
+├── puzzle.md
+└── input.txt
+```
+
+The puzzle file is only rewritten when the page on the server has changed, so notes you add to it survive `:Aoc` runs.
 
 ## How to set up
 Advent of Code uses OAuth for user authentication. In order to communicate with the API for data that's

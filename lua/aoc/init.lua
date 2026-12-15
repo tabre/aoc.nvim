@@ -10,10 +10,6 @@ local function search_for_config ()
 	require("aoc.config"):search()
 end
 
-local function confirm_challenge_parts ()
-	return vim.fn.confirm("Which part of the challenge do you want to run?", "Part &1\nPart &2\n&Both\n&Cancel")
-end
-
 --- Sets up the advent of code plugin
 function M.setup ()
 	-- loads project config on start
@@ -80,11 +76,6 @@ function M.setup ()
 			return
 		end
 
-		local choice = confirm_challenge_parts()
-		if choice == 4 then
-			return
-		end
-
 		local time = require "aoc.time"
 		local td = time:today()
 		local day = tonumber(args.fargs[1]) or td.day
@@ -104,24 +95,24 @@ function M.setup ()
 			return conf.get.callback(day, level, input, year)
 		end
 
-		local should_submit = vim.fn.confirm("Do you want to submit your answers?", "&Yes\n&No") == 1
+		local api, storage = require "aoc.api", require "aoc.storage"
 
-		local api = require "aoc.api"
-		if choice == 3 then
-			local results = { action(1), action(2) }
-			for i, v in ipairs(results) do
-				vim.print(v)
-				if should_submit then
-					api.submit_answer(day, year, v, i)
+		local results = {}
+		for level = 1, 2 do
+			local answer = action(level)
+			local row = { level = level, answer = answer }
+
+			if answer and answer ~= "" then
+				row.verdict = api.submit_answer(day, year, answer, level)
+				if row.verdict.status == "correct" then
+					storage.set_answer(day, year, level, answer)
 				end
 			end
-		else
-			local result = action(choice)
-			vim.print(result)
-			if should_submit then
-				api.submit_answer(day, year, result, choice)
-			end
+
+			table.insert(results, row)
 		end
+
+		cmd.present_results(day, year, results)
 	end, {
 		nargs = "*",
 	})

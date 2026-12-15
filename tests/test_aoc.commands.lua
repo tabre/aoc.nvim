@@ -87,6 +87,17 @@ T["the puzzle is only rewritten when the page changed"] = function ()
 	eq(puzzle[4], "New part two.")
 end
 
+T["results are presented in a scratch buffer"] = function ()
+	cmd.present_results(1, 2026, {
+		{ level = 1, answer = "42", verdict = { status = "correct", unlock = true } },
+		{ level = 2, answer = nil },
+	})
 
+	eq(vim.api.nvim_buf_get_lines(cmd._results_buf, 0, -1, false), {
+		"Advent of Code 2026 — Day 1",
+		"Part 1: 42 — correct! — part 2 unlocked",
+		"Part 2: (no answer)",
+	})
+end
 
 return T

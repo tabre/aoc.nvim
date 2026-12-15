@@ -1,14 +1,5 @@
 local M = {}
 
----Asks if how they want to run tests
----@return 1|2|3
-function M.confirm_tests()
-	return vim.fn.confirm(
-		"Test which parts of this challenge?",
-		"Part &1\nPart &2\n&Both"
-	)
-end
-
 function M.is_date_valid(day, month, year)
 	if month ~= 12 then
 		return false, "Advent of Code is not available yet. Wait for December!"
