@@ -1,4 +1,4 @@
-local eq, er = MiniTest.expect.equality, MiniTest.expect.error
+local eq, er, fin = MiniTest.expect.equality, MiniTest.expect.error, MiniTest.finally
 
 local time, conf, api, aoc, cmd, storage
 
@@ -146,6 +146,35 @@ T["Run Tests"]["Runs vim.system with formatted command"] = function ()
 		{ level = 1, answer = "Fake Result", verdict = { status = "wrong", unlock = false } },
 		{ level = 2, answer = "Fake Result", verdict = { status = "wrong", unlock = false } },
 	})
+end
+
+T["Aoc menu"] = MiniTest.new_set {}
+
+T["Aoc menu"]["picks a year, then a day within it"] = function ()
+	conf:_test_config { inputs_dir = "test_inputs" }
+
+	local pulled = {}
+	cmd.pull_up_challenge = function (day, year, _)
+		table.insert(pulled, { day, year })
+	end
+
+	-- the menus are recorded instead of opened, so both on_select callbacks can be run
+	local menu = require "aoc.menu"
+	local og_open = menu.open
+	fin(function ()
+		menu.open = og_open
+	end)
+
+	local prompts = {}
+	menu.open = function (prompt, items, on_select)
+		table.insert(prompts, prompt)
+		on_select(items[1])
+	end
+
+	vim.cmd("Aoc")
+
+	eq(prompts, { "Advent of Code. Pick a year", "Advent of Code 2015. Pick a day" })
+	eq(pulled, { { 1, 2015 } })
 end
 
 return T

@@ -6,7 +6,7 @@ Includes features like:
  - Viewing puzzle descriptions in the editor as saved markdown files
  - Automatically downloading puzzle inputs
  - A spec for you to test your solutions within neovim, with answers submitted and verdicts shown in a results buffer
- - A menu for picking which day to work on (`:Aoc` with no arguments), which shows `★` for solved days
+ - A menu for picking which year and day to work on (`:Aoc` with no arguments). Solved parts show `★`, and years show their total
  - Staying inside neovim; the browser is only an explicit fallback with `gx` from the puzzle buffer
 
 Each day keeps all of its files in its own folder in the current directory, for example:

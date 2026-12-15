@@ -21,25 +21,33 @@ function M.setup ()
 	vim.api.nvim_create_autocmd("VimEnter", auopts)
 	vim.api.nvim_create_autocmd("DirChanged", auopts)
 
-	-- :Aoc (no args) opens a menu to pick a day from the configured year.
+	-- :Aoc (no args) picks a year, then a day within it.
 	-- :Aoc DD to pull up challenge for specific day this year.
 	-- :Aoc DD YY to pull up challenge for a specific day on a specific year
 	vim.api.nvim_create_user_command("Aoc", function (args)
 		local time, conf = require "aoc.time", require "aoc.config"
-		local td = time:today()
-		local day = tonumber(args.fargs[1]) or td.day
-		local year = tonumber(args.fargs[2]) or conf.get.year
+		local menu = require "aoc.menu"
 
 		if #args.fargs == 0 then
-			require("aoc.menu").open(
-				string.format("Advent of Code %d. Pick a day", year),
-				require("aoc.menu").build_items(year),
+			menu.open(
+				"Advent of Code. Pick a year",
+				menu.build_years(),
 				function (item)
-					require("aoc.commands").pull_up_challenge(item.day, year, conf.get.inputs_dir)
+					menu.open(
+						string.format("Advent of Code %d. Pick a day", item.year),
+						menu.build_items(item.year),
+						function (day)
+							require("aoc.commands").pull_up_challenge(day.day, item.year, conf.get.inputs_dir)
+						end
+					)
 				end
 			)
 			return
 		end
+
+		local td = time:today()
+		local day = tonumber(args.fargs[1]) or td.day
+		local year = tonumber(args.fargs[2]) or conf.get.year
 
 		local valid, msg = time:is_date_valid(day, year, false)
 		if valid then
