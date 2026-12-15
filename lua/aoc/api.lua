@@ -4,6 +4,11 @@ local M = {}
 M._session = nil
 local data_dir = vim.fn.stdpath "data" .. "/aoc.nvim/"
 M._session_file = data_dir .. "session.txt"
+M._pages_dir = data_dir .. "pages"
+
+local function page_cache_fname (day, year)
+	return string.format("%s/%d-%d.html", M._pages_dir, year, day)
+end
 
 ---Checks if the cookie file for advent of code exists
 ---@return boolean
@@ -56,6 +61,53 @@ function M.get_challenge_input (day, year)
 		},
 	})
 	return response.body
+end
+
+---Retrieves the HTML of the challenge page. Falls back to the cached copy when the request fails.
+---@param day integer
+---@param year integer
+---@return string?
+function M.get_challenge_page (day, year)
+	local cached = M.read_cached_page(day, year)
+
+	local ok, response = pcall(function ()
+		return require("plenary.curl").get(challenge_url(day, year), {
+			headers = {
+				["Cookie"] = M.get_session(),
+			},
+		})
+	end)
+
+	if not ok then
+		return cached
+	end
+	return response.body
+end
+
+---Reads the cached HTML of a challenge page. Returns nil when there is no cache.
+---@param day integer
+---@param year integer
+---@return string?
+function M.read_cached_page (day, year)
+	local fname = page_cache_fname(day, year)
+	if vim.fn.filereadable(fname) == 0 then
+		return nil
+	end
+
+	local lines = vim.fn.readfile(fname)
+	return table.concat(lines, "\n")
+end
+
+---Writes the HTML of a challenge page to the cache.
+---@param day integer
+---@param year integer
+---@param html string
+function M.write_cached_page (day, year, html)
+	if vim.fn.isdirectory(M._pages_dir) == 0 then
+		vim.fn.mkdir(M._pages_dir, "p")
+	end
+
+	vim.fn.writefile(vim.split(html, "\n"), page_cache_fname(day, year))
 end
 
 ---Sends a POST request to Advent Of Code with the level & answer in 

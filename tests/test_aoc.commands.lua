@@ -1,0 +1,92 @@
+local eq = MiniTest.expect.equality
+local fin = MiniTest.finally
+
+local cmd, api
+
+local mock_page = [[
+<html><body>
+<h2><span class="spectrum">Day 1</span>: The Half-Witted Sleigh</h2>
+<article class="day-desc"><p>First article.</p></article>
+</body></html>]]
+
+local T = MiniTest.new_set {
+	hooks = {
+		pre_once = function ()
+			require "aoc" -- defines Err
+			cmd = require "aoc.commands"
+		end,
+		pre_case = function ()
+			api = {
+				is_logged_in = function ()
+					return true
+				end,
+				get_challenge_input = function (day, year)
+					return string.format("Fake Input: D%dY%d", day, year)
+				end,
+				get_challenge_page = function ()
+					return mock_page
+				end,
+				read_cached_page = function ()
+					return nil
+				end,
+				write_cached_page = function () end,
+			}
+			package.loaded["aoc.api"] = api
+		end,
+		post_case = function ()
+			vim.fn.delete("inputs", "rf")
+			package.loaded["aoc.api"] = nil
+		end,
+	},
+}
+
+T["pull_up_challenge creates the day folder"] = function ()
+	cmd.pull_up_challenge(1, 2026, "inputs")
+	fin(function ()
+		vim.cmd "bd!"
+	end)
+
+	eq(vim.fn.filereadable("inputs/2026/day01/input.txt"), 1)
+	eq(vim.fn.readfile("inputs/2026/day01/input.txt")[1], "Fake Input: D1Y2026")
+	eq(cmd.has_input(1, 2026, "inputs"), true)
+
+	local puzzle = vim.fn.readfile("inputs/2026/day01/puzzle.md")
+	eq(puzzle[1], "# Day 1: The Half-Witted Sleigh")
+	eq(puzzle[3], "## Part 1")
+	eq(puzzle[4], "First article.")
+
+	-- the puzzle opens in a new buffer with the browser as an explicit fallback
+	local buf = vim.api.nvim_get_current_buf()
+	eq(string.find(vim.api.nvim_buf_get_name(buf), "day01/puzzle.md", 1, true) ~= nil, true)
+	eq(vim.bo[buf].filetype, "markdown")
+	eq(vim.fn.maparg("gx", "n", false, true) ~= "", true)
+end
+
+T["the puzzle is only rewritten when the page changed"] = function ()
+	cmd.pull_up_challenge(2, 2026, "inputs")
+	fin(function ()
+		vim.cmd "bd!"
+	end)
+
+	-- mark the rendered file, then re-run with an unchanged page
+	vim.fn.writefile({ "sentinel" }, "inputs/2026/day02/puzzle.md")
+	api.read_cached_page = function ()
+		return mock_page
+	end
+	cmd.pull_up_challenge(2, 2026, "inputs")
+	eq(vim.fn.readfile("inputs/2026/day02/puzzle.md")[1], "sentinel")
+
+	-- a changed page (like a part 2 unlock) re-renders the file
+	api.get_challenge_page = function ()
+		return '<article class="day-desc"><p>New part two.</p></article>'
+	end
+	cmd.pull_up_challenge(2, 2026, "inputs")
+
+	local puzzle = vim.fn.readfile("inputs/2026/day02/puzzle.md")
+	eq(puzzle[1], "# Advent of Code 2026 — Day 2")
+	eq(puzzle[4], "New part two.")
+end
+
+
+
+return T

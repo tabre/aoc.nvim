@@ -1,21 +1,28 @@
 local M = {}
 
-local function input_fname (day, year)
-	return string.format("/d%d_%d.txt", day, year)
+local function day_dir (day, year, inputs_dir)
+	return string.format("%s/%d/day%02d", inputs_dir, year, day)
+end
+
+local function input_path (day, year, inputs_dir)
+	return day_dir(day, year, inputs_dir) .. "/input.txt"
+end
+
+local function puzzle_path (day, year, inputs_dir)
+	return day_dir(day, year, inputs_dir) .. "/puzzle.md"
 end
 
 local function download_input (api, day, year, inputs_dir)
-	if vim.fn.isdirectory(inputs_dir) == 0 then
-		vim.fn.mkdir(inputs_dir)
+	if vim.fn.isdirectory(day_dir(day, year, inputs_dir)) == 0 then
+		vim.fn.mkdir(day_dir(day, year, inputs_dir), "p")
 	end
 
 	local challenge_input = api.get_challenge_input(day, year)
-	local fname = inputs_dir .. input_fname(day, year)
-	vim.fn.writefile({ challenge_input }, fname)
+	vim.fn.writefile({ challenge_input }, input_path(day, year, inputs_dir))
 end
 
 local function has_input (day, year, inputs_dir)
-	return vim.fn.filereadable(inputs_dir .. input_fname(day, year)) == 1
+	return vim.fn.filereadable(input_path(day, year, inputs_dir)) == 1
 end
 
 M.has_input = has_input
@@ -25,7 +32,7 @@ function M.download_input (day, year, inputs_dir)
 end
 
 function M.load_input (day, year, inputs_dir)
-	local lines = vim.fn.readfile(inputs_dir .. input_fname(day, year))
+	local lines = vim.fn.readfile(input_path(day, year, inputs_dir))
 	local input = ""
 	local i = 1
 	while i < #lines do
@@ -36,10 +43,47 @@ function M.load_input (day, year, inputs_dir)
 	return input
 end
 
----Opens the challenge for a specific day and downloads the user's input
+local function write_puzzle (render, day, year, html, fname)
+	local title = render.extract_title(html) or string.format("Advent of Code %d — Day %d", year, day)
+	local lines = { "# " .. title }
+
+	for i, article in ipairs(render.extract_articles(html)) do
+		table.insert(lines, "")
+		table.insert(lines, string.format("## Part %d", i))
+		for _, line in ipairs(render.to_markdown(article)) do
+			table.insert(lines, line)
+		end
+	end
+
+	table.insert(lines, "")
+	table.insert(lines, string.format(
+		"[adventofcode.com/%d/day/%d](https://adventofcode.com/%d/day/%d)",
+		year,
+		day,
+		year,
+		day
+	))
+
+	vim.fn.writefile(lines, fname)
+end
+
+local function open_puzzle (fname, day, year)
+	vim.cmd("edit " .. vim.fn.fnameescape(fname))
+
+	local buf = vim.api.nvim_get_current_buf()
+	vim.bo[buf].filetype = "markdown"
+
+	-- the browser is only an explicit fallback from the puzzle buffer
+	vim.keymap.set("n", "gx", function ()
+		require("aoc.api").open_challenge_info(day, year)
+	end, { buffer = buf, nowait = true })
+end
+
+---Creates the folder for a challenge day, writes the puzzle and input, and opens the puzzle file.
+---The puzzle is only rewritten when the fetched page differs from the cached copy.
 ---@param day integer The day index of the challenge. [1, 25] if doing years [2015, 2025). Otherwise it's [1, 12]
 ---@param year integer The year index of the challenge. Challenges are from 2015 onward.
----@param inputs_dir string The path where the input files will be saved.
+---@param inputs_dir string The path where the day folders will be saved.
 function M.pull_up_challenge (day, year, inputs_dir)
 	local api = require "aoc.api"
 	if not api.is_logged_in() then
@@ -47,10 +91,26 @@ function M.pull_up_challenge (day, year, inputs_dir)
 		return
 	end
 
+	vim.fn.mkdir(day_dir(day, year, inputs_dir), "p")
+
 	if not has_input(day, year, inputs_dir) then
 		download_input(api, day, year, inputs_dir)
 	end
-	api.open_challenge_info(day, year)
+
+	local fname = puzzle_path(day, year, inputs_dir)
+	local html = api.get_challenge_page(day, year)
+
+	if html then
+		if api.read_cached_page(day, year) ~= html or vim.fn.filereadable(fname) == 0 then
+			api.write_cached_page(day, year, html)
+			write_puzzle(require("aoc.render"), day, year, html, fname)
+		end
+	elseif vim.fn.filereadable(fname) == 0 then
+		Err "Could not fetch the challenge page and there is no cached copy"
+		return
+	end
+
+	open_puzzle(fname, day, year)
 end
 
 ---Runs a command with vim.system with arguments about the year and challenge.

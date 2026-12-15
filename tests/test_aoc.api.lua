@@ -5,9 +5,11 @@ local T = MiniTest.new_set {
 			package.loaded["aoc.api"] = nil
 			api = require "aoc.api"
 			api._session_file = "session.txt"
+			api._pages_dir = "pages"
 		end,
 		post_case = function ()
 			vim.fn.delete(api._session_file)
+			vim.fn.delete(api._pages_dir, "rf")
 		end,
 	},
 }
@@ -60,12 +62,18 @@ T["is logged in"]["returns true when session file does exist"] = function ()
 end
 
 local last_request = {}
+local mock_response_body = "This is a fake response"
+local mock_get_fails = false
+
 local mock_curl = {
 	get = function (url, opts)
 		last_request.url = url
 		last_request.opts = opts
+		if mock_get_fails then
+			error("network down")
+		end
 		return {
-			body = "This is a fake response",
+			body = mock_response_body,
 		}
 	end,
 
@@ -73,7 +81,7 @@ local mock_curl = {
 		last_request.url = url
 		last_request.opts = opts
 		return {
-			body = "<html>fake html</html>",
+			body = mock_response_body,
 		}
 	end,
 }
@@ -82,6 +90,9 @@ local plenary_curl
 T["Challenge Data"] = MiniTest.new_set {
 	hooks = {
 		pre_case = function ()
+			mock_response_body = "This is a fake response"
+			mock_get_fails = false
+
 			plenary_curl = package.loaded["plenary.curl"]
 			package.loaded["plenary.curl"] = mock_curl
 		end,
@@ -111,6 +122,25 @@ T["Challenge Data"]["getting challenge input"] = function ()
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1/input")
 	expect.equality(last_request.opts.headers.Cookie, "Fake Cookie")
 	expect.equality(challenge_input, "This is a fake response")
+end
+
+T["Challenge Data"]["getting the challenge page"] = function ()
+	api.set_session "Fake Cookie"
+
+	api.get_challenge_page(1, 2025)
+	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1")
+	expect.equality(last_request.opts.headers.Cookie, "Fake Cookie")
+
+	-- falls back to the cached copy when the request fails
+	api.write_cached_page(1, 2025, "cached html")
+	mock_get_fails = true
+	expect.equality(api.get_challenge_page(1, 2025), "cached html")
+end
+
+T["Challenge Data"]["the page cache round trips"] = function ()
+	api.write_cached_page(3, 2024, "line one\nline two")
+	expect.equality(api.read_cached_page(3, 2024), "line one\nline two")
+	expect.equality(api.read_cached_page(9, 2015), nil)
 end
 
 T["Challenge Data"]["submitting answers"] = function ()
