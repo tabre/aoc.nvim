@@ -126,7 +126,7 @@ T["Challenge Data"]["getting challenge input"] = function ()
 	api.set_session "Fake Cookie"
 	local challenge_input = api.get_challenge_input(1, 2025)
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1/input")
-	expect.equality(last_request.opts.headers.Cookie, "Fake Cookie")
+	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 	expect.equality(challenge_input, "This is a fake response")
 end
 
@@ -135,7 +135,7 @@ T["Challenge Data"]["getting the challenge page"] = function ()
 
 	api.get_challenge_page(1, 2025)
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1")
-	expect.equality(last_request.opts.headers.Cookie, "Fake Cookie")
+	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 
 	-- falls back to the cached copy when the request fails
 	api.write_cached_page(1, 2025, "cached html")
@@ -147,6 +147,17 @@ T["Challenge Data"]["the page cache round trips"] = function ()
 	api.write_cached_page(3, 2024, "line one\nline two")
 	expect.equality(api.read_cached_page(3, 2024), "line one\nline two")
 	expect.equality(api.read_cached_page(9, 2015), nil)
+end
+
+T["Challenge Data"]["the cookie gets the session name on it"] = function ()
+	api.set_session "Fake Cookie"
+	api.get_challenge_input(1, 2025)
+	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
+
+	-- a value that already names the cookie is left as it is
+	api.set_session "session=Fake Cookie"
+	api.get_challenge_input(1, 2025)
+	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 end
 
 T["Challenge Data"]["parsing stars from a calendar page"] = function ()
@@ -181,13 +192,23 @@ T["Challenge Data"]["the star cache round trips"] = function ()
 	expect.equality(api.get_star_cache(), {})
 end
 
+T["Challenge Data"]["a page that is not for an account caches nothing"] = function ()
+	expect.equality(api.is_account_page('<div class="user">someone</div>'), true)
+	expect.equality(api.is_account_page('<h1 class="title-event">2015</h1>'), false)
+
+	api.set_session "Fake Cookie"
+	mock_response_body = '<a aria-label="Day 1" href="/2015/day/1"><span class="calendar-mark-complete">*</span></a>'
+	expect.equality(api.fetch_stars(2015), nil)
+	expect.equality(api.get_star_cache(), {})
+end
+
 T["Challenge Data"]["fetching stars caches what the page says"] = function ()
 	api.set_session "Fake Cookie"
 
-	mock_response_body = '<a aria-label="Day 1, one star" href="/2015/day/1" class="calendar-day1 calendar-complete">art</a>'
+	mock_response_body = '<div class="user">someone</div><a aria-label="Day 1, one star" href="/2015/day/1" class="calendar-day1 calendar-complete">art</a>'
 	local days = api.fetch_stars(2015)
 	expect.equality(last_request.url, "https://adventofcode.com/2015")
-	expect.equality(last_request.opts.headers.Cookie, "Fake Cookie")
+	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 	expect.equality(days, { ["1"] = 1 })
 	expect.equality(api.get_star_cache()["2015"].days, { ["1"] = 1 })
 
@@ -203,7 +224,7 @@ end
 T["Challenge Data"]["async star requests use the callback"] = function ()
 	api.set_session "Fake Cookie"
 	mock_response_body =
-		'<a aria-label="Day 2, two stars" href="/2024/day/2" class="calendar-day2 calendar-verycomplete">art</a>'
+		'<div class="user">someone</div><a aria-label="Day 2, two stars" href="/2024/day/2" class="calendar-day2 calendar-verycomplete">art</a>'
 
 	local got
 	expect.equality(api.fetch_stars(2024, function (days)

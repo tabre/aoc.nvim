@@ -34,6 +34,17 @@ function M.get_session ()
 	return vim.fn.readfile(M._session_file)[1]
 end
 
+---The value to send as the Cookie header. The stored cookie is just its contents, so the name goes on here.
+---@return string
+local function session_cookie ()
+	local value = M.get_session()
+	if value:match("^session=") then
+		return value
+	end
+
+	return "session=" .. value
+end
+
 local function challenge_url (day, year, attach)
 	local out = string.format("https://adventofcode.com/%d/day/%d", year, day)
 	if attach then
@@ -58,7 +69,7 @@ function M.get_challenge_input (day, year)
 
 	local response = curl.get(challenge_url(day, year, "input"), {
 		headers = {
-			["Cookie"] = M.get_session(),
+			["Cookie"] = session_cookie(),
 		},
 	})
 	return response.body
@@ -74,7 +85,7 @@ function M.get_challenge_page (day, year)
 	local ok, response = pcall(function ()
 		return require("plenary.curl").get(challenge_url(day, year), {
 			headers = {
-				["Cookie"] = M.get_session(),
+				["Cookie"] = session_cookie(),
 			},
 		})
 	end)
@@ -145,6 +156,13 @@ function M.write_star_cache (year, days)
 	vim.fn.writefile({ vim.json.encode(cache) }, M._stars_file)
 end
 
+---Checks whether a page was served for an account, which is the only kind that says anything about stars.
+---@param html string
+---@return boolean
+function M.is_account_page (html)
+	return html:find('class="user"', 1, true) ~= nil
+end
+
 ---Parses the star counts from a calendar page. Days without stars are not included.
 ---The page only marks a day when it is for an account, so a logged out page gives nothing.
 ---@param html string
@@ -181,7 +199,7 @@ end
 ---Requests the calendar page for a year and caches what it says about stars.
 ---@param year integer
 ---@param cb fun(days: table?)|nil When given the request is async and this returns nothing
----@return table? The parsed counts, or nil when there is no session or the request fails
+---@return table? The parsed counts, or nil when there is no session, the request fails, or the page is not for an account
 function M.fetch_stars (year, cb)
 	if not M.is_logged_in() then
 		return nil
@@ -189,10 +207,15 @@ function M.fetch_stars (year, cb)
 
 	local url = string.format("https://adventofcode.com/%d", year)
 	local headers = {
-		["Cookie"] = M.get_session(),
+		["Cookie"] = session_cookie(),
 	}
 
 	local update = function (html)
+		if not M.is_account_page(html) then
+			-- a page that is not for an account says nothing about stars, so cache nothing
+			return nil
+		end
+
 		local days = M.parse_stars(html)
 		M.write_star_cache(year, days)
 		return days
@@ -255,7 +278,7 @@ function M.submit_answer (day, year, answer, level)
 	local response = curl.post(challenge_url(day, year, "answer"), {
 		headers = {
 			["Content-Type"] = "application/x-www-form-urlencoded",
-			["Cookie"] = M.get_session(),
+			["Cookie"] = session_cookie(),
 		},
 		body = formdata,
 	})
