@@ -63,6 +63,23 @@ T["pull_up_challenge creates the day folder in the current directory"] = functio
 	eq(vim.fn.maparg("gx", "n", false, true) ~= "", true)
 end
 
+T["the input is saved as lines"] = function ()
+	api.get_challenge_input = function ()
+		return "167\n250\n317"
+	end
+
+	cmd.download_input(3, 2026, "")
+
+	local saved = table.concat(vim.fn.readfile("2026/day03/input.txt"), "\n")
+	eq(saved, "167\n250\n317")
+
+	-- a whole input written as one string would put NUL bytes where the newlines are
+	eq(string.find(saved, "\0", 1, true) == nil, true)
+
+	-- reading it back gives the same text
+	eq(cmd.load_input(3, 2026, ""), "167\n250\n317")
+end
+
 T["the puzzle is only rewritten when the page changed"] = function ()
 	-- a configured inputs_dir still nests the year folders under it
 	cmd.pull_up_challenge(2, 2026, "test_inputs")

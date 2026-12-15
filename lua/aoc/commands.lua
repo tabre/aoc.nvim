@@ -21,8 +21,9 @@ local function download_input (api, day, year, inputs_dir)
 		vim.fn.mkdir(day_dir(day, year, inputs_dir), "p")
 	end
 
+	-- the input is written as lines, not as one string, or its newlines come out as NUL bytes
 	local challenge_input = api.get_challenge_input(day, year)
-	vim.fn.writefile({ challenge_input }, input_path(day, year, inputs_dir))
+	vim.fn.writefile(vim.split(challenge_input, "\n"), input_path(day, year, inputs_dir))
 end
 
 local function has_input (day, year, inputs_dir)
@@ -37,14 +38,7 @@ end
 
 function M.load_input (day, year, inputs_dir)
 	local lines = vim.fn.readfile(input_path(day, year, inputs_dir))
-	local input = ""
-	local i = 1
-	while i < #lines do
-		input = input .. lines[i] .. "\n"
-	end
-	input = input .. lines[#lines]
-
-	return input
+	return table.concat(lines, "\n")
 end
 
 local function write_puzzle (render, day, year, html, fname)
