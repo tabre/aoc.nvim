@@ -18,15 +18,19 @@ vim.api.nvim_set_hl(0, "AocMenuSelected", { link = "PmenuSel", default = true })
 
 ---The star counts for every year. Years that have never been fetched are requested now;
 ---cached years older than STALE_AFTER are refreshed in the background.
----@return table<string, { days: table<string, integer> }>
+---@return table<string, { fetched: integer, days: table<string, integer> }>
 local function star_cache ()
 	local stars = api.get_star_cache()
 
 	for year = time:today().year, FIRST_YEAR, -1 do
-		local entry = stars[tostring(year)]
+		local key = tostring(year)
+		local entry = stars[key]
 
 		if not entry then
-			stars[tostring(year)] = api.fetch_stars(year)
+			local days = api.fetch_stars(year)
+			if days then
+				stars[key] = { fetched = os.time(), days = days }
+			end
 		elseif os.time() - (entry.fetched or 0) > STALE_AFTER then
 			api.fetch_stars(year, function (_) end)
 		end

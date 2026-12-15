@@ -120,6 +120,34 @@ T["the calendar page is preferred over the stored answers"] = function ()
 	eq(items[5].label, "★ Day 5")
 end
 
+T["the first open shows what a fetch returns"] = function ()
+	-- the mock returns the parsed days, so menu must store them in the cache shape it reads back
+	local mock = package.loaded["aoc.api"]
+	mock.fetch_stars = function (year, cb)
+		table.insert(requested, { year, cb ~= nil })
+		if year == 2024 then
+			local days = { ["1"] = 2 }
+			if cb then
+				cb(days)
+			end
+			return days
+		end
+
+		return nil
+	end
+
+	local items = menu.build_years()
+	eq(items[1].label, "2026")
+
+	local found
+	for _, item in ipairs(items) do
+		if item.year == 2024 then
+			found = item.label
+		end
+	end
+	eq(found, "2024 ★2")
+end
+
 T["Opening a menu shows the header and one row per item"] = function ()
 	menu.open("Advent of Code. Pick a year", menu.build_years(), function (_) end)
 
