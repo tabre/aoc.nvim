@@ -142,6 +142,7 @@ local VERDICTS = {
 	correct = "correct!",
 	wrong = "wrong",
 	rate_limited = "rate limited (you have to wait)",
+	already_complete = "already completed",
 }
 
 local function verdict_text (verdict)

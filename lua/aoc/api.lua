@@ -242,18 +242,38 @@ function M.fetch_stars (year, cb)
 	return update(response.body)
 end
 
+---The wording Advent Of Code answers with, in the order it is checked.
+---A wrong answer often asks for a wait before trying again, so its own wording has to be read before the rate limit wording.
+local VERDICT_PHRASES = {
+	{ status = "correct", phrases = { "that's the right answer", "is correct" } },
+	{
+		status = "already_complete",
+		phrases = { "did you already complete it", "both parts of this puzzle are complete", "solving the right level" },
+	},
+	{ status = "wrong", phrases = { "not the right answer", "is incorrect" } },
+	{ status = "rate_limited", phrases = { "too recently", "you have to wait", "too many" } },
+}
+
 ---Parses the response HTML of an answer submission into a verdict.
 ---@param html string
----@return { status: "correct"|"wrong"|"rate_limited", unlock: boolean, message: string }
+---@return { status: "correct"|"wrong"|"rate_limited"|"already_complete", unlock: boolean, message: string }
 function M.parse_verdict (html)
 	local text = require("aoc.render").to_text(html)
 	local lower = string.lower(text)
 
 	local status = "wrong"
-	if lower:find("is correct", 1, true) then
-		status = "correct"
-	elseif lower:find("wait", 1, true) or lower:find("too many", 1, true) then
-		status = "rate_limited"
+	for _, verdict in ipairs(VERDICT_PHRASES) do
+		local matched = false
+		for _, phrase in ipairs(verdict.phrases) do
+			if lower:find(phrase, 1, true) then
+				status, matched = verdict.status, true
+				break
+			end
+		end
+
+		if matched then
+			break
+		end
 	end
 
 	return {
@@ -269,7 +289,7 @@ end
 ---@param day integer day index
 ---@param level 1|2 submits to level 1 if false
 ---@param answer string the answer captured from the user's solution
----@return { status: "correct"|"wrong"|"rate_limited", unlock: boolean, message: string }
+---@return { status: "correct"|"wrong"|"rate_limited"|"already_complete", unlock: boolean, message: string }
 function M.submit_answer (year, day, level, answer)
 	local curl = require "plenary.curl"
 

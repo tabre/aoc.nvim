@@ -237,37 +237,53 @@ end
 
 T["Challenge Data"]["parsing verdicts"] = function ()
 	local correct = api.parse_verdict(
-		[[<article><p>Your answer <code>42</code> is correct! Also, the second half is ready! Please <a href="/2025/day/1#part2">refresh</a> this page to see it!</p></article>]]
+		[[<article><p>That's the right answer!  Also, the second half is ready! Please <a href="/2025/day/1#part2">refresh</a> this page to see it!</p></article>]]
 	)
 	expect.equality(correct.status, "correct")
 	expect.equality(correct.unlock, true)
 
-	local wrong = api.parse_verdict("<article><p>Your answer <code>42</code> is incorrect.</p></article>")
+	-- a wrong answer asks for a wait too, so it must not read as the rate limit
+	local wrong = api.parse_verdict(
+		[[<article><p>That's not the right answer.  If you're stuck, make sure you're using the full input data; there are also some general tips on the <a href="/2015/about">about page</a>.  Please wait one minute before trying again. <a href="/2015/day/1">[Return to Day 1]</a></p></article>]]
+	)
 	expect.equality(wrong.status, "wrong")
 	expect.equality(wrong.unlock, false)
 
+	local complete = api.parse_verdict(
+		[[<article><p>You don't seem to be solving the right level.  Did you already complete it? <a href="/2015/day/1">[Return to Day 1]</a></p></article>]]
+	)
+	expect.equality(complete.status, "already_complete")
+
 	local limited = api.parse_verdict(
-		[[<article><p>To prevent overloading the server, you can only submit one answer every 5 minutes; you have to wait.</p></article>]]
+		[[<article><p>You gave an answer too recently; you have to wait after submitting an answer before trying again.  You have 54s left to wait. <a href="/2015/day/1">[Return to Day 1]</a></p></article>]]
 	)
 	expect.equality(limited.status, "rate_limited")
+
+	-- wording that matches none of the phrases is still a wrong answer
+	expect.equality(api.parse_verdict("<article><p>Something went wrong.</p></article>").status, "wrong")
 end
 
 T["Challenge Data"]["submitting answers"] = function ()
 	api.set_session "Fake Cookie"
 
-	mock_response_body = "<article><p>Your answer <code>6969</code> is correct!</p></article>"
+	mock_response_body = [[<article><p>That's the right answer!  You have earned one star on this day.</p></article>]]
 	local verdict = api.submit_answer(2025, 1, 1, "6969")
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1/answer")
 	expect.equality(last_request.opts.body, "level=1&answer=6969")
 	expect.equality(last_request.opts.headers["Content-Type"], "application/x-www-form-urlencoded")
 	expect.equality(verdict.status, "correct")
 
-	mock_response_body = "<article><p>Your answer <code>8008135</code> is incorrect.</p></article>"
+	mock_response_body = [[<article><p>That's not the right answer; your answer is too high.</p></article>]]
 	verdict = api.submit_answer(2020, 7, 2, "8008135")
 	expect.equality(last_request.opts.headers["Content-Type"], "application/x-www-form-urlencoded")
 	expect.equality(last_request.url, "https://adventofcode.com/2020/day/7/answer")
 	expect.equality(last_request.opts.body, "level=2&answer=8008135")
 	expect.equality(verdict.status, "wrong")
+
+	-- a level that is already complete is not judged, so its answer is not a wrong one
+	mock_response_body = [[<article><p>You don't seem to be solving the right level.  Did you already complete it?</p></article>]]
+	verdict = api.submit_answer(2015, 1, 1, "177")
+	expect.equality(verdict.status, "already_complete")
 end
 
 return T

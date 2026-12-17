@@ -133,6 +133,16 @@ T["results are presented in a scratch buffer"] = function ()
 		"Advent of Code 2026 — Day 2",
 		"Part 1: 43 — wrong",
 	})
+
+	-- a level that was already complete is shown as itself, not as a wrong answer
+	cmd.present_results(2026, 3, {
+		{ level = 1, answer = "44", verdict = { status = "already_complete", unlock = false } },
+	})
+
+	eq(vim.api.nvim_buf_get_lines(cmd._results_buf, 0, -1, false), {
+		"Advent of Code 2026 — Day 3",
+		"Part 1: 44 — already completed",
+	})
 end
 
 return T

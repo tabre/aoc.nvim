@@ -23,6 +23,9 @@ local T = MiniTest.new_set {
 				if answer == "Result 1" then
 					return { status = "correct", unlock = false }
 				end
+				if answer == "Result 2" then
+					return { status = "already_complete", unlock = false }
+				end
 				return { status = "wrong", unlock = false }
 			end
 
@@ -108,6 +111,28 @@ T["Run Tests"]["Runs callback for both parts"] = function ()
 
 	eq(presented_results[1][3], {
 		{ level = 1, answer = "Result 1", verdict = { status = "correct", unlock = false } },
+		{ level = 2, answer = nil },
+	})
+end
+
+T["Run Tests"]["an already complete answer is presented but not stored"] = function ()
+	conf:_test_config {
+		inputs_dir = "test_inputs",
+		callback = function (_year, _day, level, _input)
+			if level == 1 then
+				return "Result 2"
+			end
+			return nil
+		end,
+	}
+
+	vim.cmd("AocTest 2015 1")
+
+	-- the answer was not judged, so there is nothing to record for the stars
+	eq(stored_answers, {})
+
+	eq(presented_results[1][3], {
+		{ level = 1, answer = "Result 2", verdict = { status = "already_complete", unlock = false } },
 		{ level = 2, answer = nil },
 	})
 end
