@@ -123,6 +123,12 @@ function M.setup ()
 			table.insert(results, row)
 		end
 
+		-- part two is only on the page once part one is done, so a run that says part one is complete can bring the puzzle up to date
+		local p1 = results[1]
+		if p1.verdict and (p1.verdict.status == "correct" or p1.verdict.status == "already_complete") then
+			cmd.refresh_puzzle(year, day, id)
+		end
+
 		cmd.present_results(year, day, results)
 	end, {
 		nargs = "*",

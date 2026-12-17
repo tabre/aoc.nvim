@@ -65,6 +65,18 @@ local function write_puzzle (render, year, day, html, fname)
 	vim.fn.writefile(lines, fname)
 end
 
+---Reloads a puzzle buffer that is showing the file, when it has no unsaved changes.
+---@param fname string The path of the puzzle file
+local function reload_puzzle (fname)
+	local full = vim.fn.fnamemodify(fname, ":p")
+
+	for _, buf in ipairs(vim.fn.getbufinfo { bufloaded = 1 }) do
+		if buf.name == full and not vim.bo[buf.bufnr].modified then
+			vim.cmd("silent! checktime " .. vim.fn.fnameescape(full))
+		end
+	end
+end
+
 local function open_puzzle (fname, year, day)
 	vim.cmd("edit " .. vim.fn.fnameescape(fname))
 
@@ -77,8 +89,39 @@ local function open_puzzle (fname, year, day)
 	end, { buffer = buf, nowait = true })
 end
 
+---Fetches the challenge page and rewrites the cached copy and the puzzle when they differ.
+---The puzzle is only rewritten when the fetched page differs from the cached copy, or when it is missing.
+---@param year integer The year index of the challenge. Challenges are from 2015 onward.
+---@param day integer The day index of the challenge. [1, 25] if doing years [2015, 2025). Otherwise it's [1, 12]
+---@param inputs_dir string Where the day folders are saved. An empty string uses the current directory.
+---@return boolean Whether the puzzle file was written
+function M.refresh_puzzle (year, day, inputs_dir)
+	local api = require "aoc.api"
+
+	if not api.is_logged_in() then
+		return false
+	end
+
+	vim.fn.mkdir(day_dir(year, day, inputs_dir), "p")
+
+	local fname = puzzle_path(year, day, inputs_dir)
+	local html = api.get_challenge_page(year, day)
+
+	if not html then
+		return false
+	end
+
+	if api.read_cached_page(year, day) ~= html or vim.fn.filereadable(fname) == 0 then
+		api.write_cached_page(year, day, html)
+		write_puzzle(require("aoc.render"), year, day, html, fname)
+		reload_puzzle(fname)
+		return true
+	end
+
+	return false
+end
+
 ---Creates the folder for a challenge day, writes the puzzle and input, and opens the puzzle file.
----The puzzle is only rewritten when the fetched page differs from the cached copy.
 ---@param year integer The year index of the challenge. Challenges are from 2015 onward.
 ---@param day integer The day index of the challenge. [1, 25] if doing years [2015, 2025). Otherwise it's [1, 12]
 ---@param inputs_dir string Where the day folders are saved. An empty string uses the current directory.
@@ -89,21 +132,13 @@ function M.pull_up_challenge (year, day, inputs_dir)
 		return
 	end
 
-	vim.fn.mkdir(day_dir(year, day, inputs_dir), "p")
-
 	if not has_input(year, day, inputs_dir) then
 		download_input(api, year, day, inputs_dir)
 	end
 
 	local fname = puzzle_path(year, day, inputs_dir)
-	local html = api.get_challenge_page(year, day)
 
-	if html then
-		if api.read_cached_page(year, day) ~= html or vim.fn.filereadable(fname) == 0 then
-			api.write_cached_page(year, day, html)
-			write_puzzle(require("aoc.render"), year, day, html, fname)
-		end
-	elseif vim.fn.filereadable(fname) == 0 then
+	if not M.refresh_puzzle(year, day, inputs_dir) and vim.fn.filereadable(fname) == 0 then
 		Err "Could not fetch the challenge page and there is no cached copy"
 		return
 	end

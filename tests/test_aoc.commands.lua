@@ -112,6 +112,50 @@ T["the puzzle is only rewritten when the page changed"] = function ()
 	eq(puzzle[4], "New part two.")
 end
 
+T["refresh_puzzle writes the page when it changed"] = function ()
+	eq(cmd.refresh_puzzle(2026, 4, "test_inputs"), true)
+	eq(vim.fn.readfile("test_inputs/2026/day04/puzzle.md")[1], "# Day 1: The Half-Witted Sleigh")
+
+	-- an unchanged page leaves the file alone
+	vim.fn.writefile({ "sentinel" }, "test_inputs/2026/day04/puzzle.md")
+	api.read_cached_page = function ()
+		return mock_page
+	end
+	eq(cmd.refresh_puzzle(2026, 4, "test_inputs"), false)
+	eq(vim.fn.readfile("test_inputs/2026/day04/puzzle.md")[1], "sentinel")
+
+	-- a missing session requests nothing
+	api.is_logged_in = function ()
+		return false
+	end
+	eq(cmd.refresh_puzzle(2026, 4, "test_inputs"), false)
+end
+
+T["a puzzle buffer showing the file is reloaded"] = function ()
+	cmd.refresh_puzzle(2026, 5, "test_inputs")
+
+	local fname = vim.fn.fnamemodify("test_inputs/2026/day05/puzzle.md", ":p")
+	vim.cmd("edit " .. vim.fn.fnameescape(fname))
+	fin(function ()
+		vim.cmd "bd!"
+	end)
+
+	-- the page gained a part two, so both the file and the buffer showing it are rewritten
+	api.get_challenge_page = function ()
+		return mock_page .. '<article class="day-desc"><p>New part two.</p></article>'
+	end
+	eq(cmd.refresh_puzzle(2026, 5, "test_inputs"), true)
+
+	local buf = vim.api.nvim_get_current_buf()
+	eq(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"):find("New part two", 1, true) ~= nil, true)
+
+	-- text the user has typed is not thrown away by the reload
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "my own note" })
+	vim.bo[buf].modified = true
+	eq(cmd.refresh_puzzle(2026, 5, "test_inputs"), true)
+	eq(vim.api.nvim_buf_get_lines(buf, 0, -1, false), { "my own note" })
+end
+
 T["results are presented in a scratch buffer"] = function ()
 	cmd.present_results(2026, 1, {
 		{ level = 1, answer = "42", verdict = { status = "correct", unlock = true } },

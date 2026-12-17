@@ -19,7 +19,9 @@ Each day keeps all of its files in its own folder in the current directory, for 
 
 `inputs_dir` is optional. When it is set the year folders are created under it instead, otherwise they go straight into the current directory.
 
-The puzzle file is only rewritten when the page on the server has changed, so notes you add to it survive `:Aoc` runs.
+The puzzle file is only rewritten when the page on the server has changed, so notes you add to it survive `:Aoc` runs. A puzzle buffer that is showing the file is reloaded with it, unless you have unsaved changes in it.
+
+Part two only appears on a challenge page once part one is done, so `:AocTest` fetches the page again when part one comes back correct or already complete and updates `puzzle.md` from it.
 
 Star counts come from each year's calendar page, one request per year, cached in `stars.json` in the plugin's data directory. A year is requested the first time the menu is opened, then refreshed at most once an hour; until a page has been fetched the answers this plugin submitted are used instead.
 

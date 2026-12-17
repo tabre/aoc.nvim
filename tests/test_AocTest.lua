@@ -5,6 +5,7 @@ local time, conf, api, aoc, cmd, storage
 local presented_results = {}
 local submitted_answer_stack = {}
 local stored_answers = {}
+local refreshed_puzzles = {}
 
 local T = MiniTest.new_set {
 	hooks = {
@@ -38,6 +39,9 @@ local T = MiniTest.new_set {
 			cmd.present_results = function (year, day, results)
 				table.insert(presented_results, { year, day, results })
 			end
+			cmd.refresh_puzzle = function (year, day, inputs_dir)
+				table.insert(refreshed_puzzles, { year, day, inputs_dir })
+			end
 
 			aoc = require "aoc"
 			aoc.setup()
@@ -48,6 +52,7 @@ local T = MiniTest.new_set {
 			presented_results = {}
 			submitted_answer_stack = {}
 			stored_answers = {}
+			refreshed_puzzles = {}
 		end,
 	},
 }
@@ -135,6 +140,31 @@ T["Run Tests"]["an already complete answer is presented but not stored"] = funct
 		{ level = 1, answer = "Result 2", verdict = { status = "already_complete", unlock = false } },
 		{ level = 2, answer = nil },
 	})
+end
+
+T["Run Tests"]["part one being complete refreshes the puzzle"] = function ()
+	local answers = { [1] = "Result 1", [2] = "Result 2", [3] = "Result 3" }
+	conf:_test_config {
+		inputs_dir = "test_inputs",
+		callback = function (_year, day, level, _input)
+			if level == 1 then
+				return answers[day]
+			end
+			return nil
+		end,
+	}
+
+	-- a correct part one is what unlocks part two on the page
+	vim.cmd("AocTest 2015 1")
+	eq(refreshed_puzzles, { { 2015, 1, "test_inputs" } })
+
+	-- an already complete part one has the same effect
+	vim.cmd("AocTest 2015 2")
+	eq(refreshed_puzzles, { { 2015, 1, "test_inputs" }, { 2015, 2, "test_inputs" } })
+
+	-- a wrong part one has no part two to bring up to date
+	vim.cmd("AocTest 2015 3")
+	eq(refreshed_puzzles, { { 2015, 1, "test_inputs" }, { 2015, 2, "test_inputs" } })
 end
 
 T["Run Tests"]["Runs vim.system with formatted command"] = function ()
