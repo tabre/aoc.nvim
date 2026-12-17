@@ -33,7 +33,15 @@ Arguments are always the year first, then the day, and a missing argument falls 
 :AocTest 2024 3    # run the solution for day 3 of 2024 and submit the answers
 ```
 
-Parts come last. `:AocTest` runs part 1 then part 2, so a config command that uses `{year}`, `{day}`, `{level}` in that order matches it.
+Parts come last. `:AocTest` runs part 1 then part 2, so a config command that uses `{year}`, `{day}`, `{level}` in that order matches it, and a `callback` receives the same values in that order:
+
+```lua
+return {
+  callback = function (year, day, level, input)
+    -- return the answer as a string, or nil to skip submitting this part
+  end,
+}
+```
 
 ## How to set up
 Advent of Code uses OAuth for user authentication. In order to communicate with the API for data that's

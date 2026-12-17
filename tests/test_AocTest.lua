@@ -54,7 +54,7 @@ T["Errors"] = MiniTest.new_set {}
 T["Errors"]["callback and command are both defined"] = function ()
 	conf:_test_config {
 		command = {},
-		callback = function (_day, _level, _input, _year) end,
+		callback = function (_year, _day, _level, _input) end,
 	}
 
 	er(function ()
@@ -76,8 +76,8 @@ T["Run Tests"]["Runs callback for both parts"] = function ()
 	local call_stack = {}
 	conf:_test_config {
 		inputs_dir = "test_inputs",
-		callback = function (day, level, input, year)
-			table.insert(call_stack, { day, level, input, year })
+		callback = function (year, day, level, input)
+			table.insert(call_stack, { year, day, level, input })
 			if level == 1 then
 				return "Result 1"
 			end
@@ -86,13 +86,13 @@ T["Run Tests"]["Runs callback for both parts"] = function ()
 	}
 
 	vim.cmd("AocTest")
-	eq(call_stack[1], { 1, 1, "Fake Input: D1Y2015", 2015 })
-	eq(call_stack[2], { 1, 2, "Fake Input: D1Y2015", 2015 })
+	eq(call_stack[1], { 2015, 1, 1, "Fake Input: D1Y2015" })
+	eq(call_stack[2], { 2015, 1, 2, "Fake Input: D1Y2015" })
 
 	-- the year comes first, so a day must follow it
 	vim.cmd("AocTest 2015 13")
-	eq(call_stack[3], { 13, 1, "Fake Input: D13Y2015", 2015 })
-	eq(call_stack[4], { 13, 2, "Fake Input: D13Y2015", 2015 })
+	eq(call_stack[3], { 2015, 13, 1, "Fake Input: D13Y2015" })
+	eq(call_stack[4], { 2015, 13, 2, "Fake Input: D13Y2015" })
 
 	-- only non-empty answers are submitted
 	eq(submitted_answer_stack, {
@@ -153,20 +153,20 @@ T["Run Tests"]["the year is the first argument"] = function ()
 	local call_stack = {}
 	conf:_test_config {
 		inputs_dir = "test_inputs",
-		callback = function (day, level, input, year)
-			table.insert(call_stack, { day, level, input, year })
+		callback = function (year, day, level, input)
+			table.insert(call_stack, { year, day, level, input })
 			return nil
 		end,
 	}
 
 	-- a lone year takes today's day
 	vim.cmd("AocTest 2024")
-	eq(call_stack[1], { 1, 1, "Fake Input: D1Y2024", 2024 })
-	eq(call_stack[2], { 1, 2, "Fake Input: D1Y2024", 2024 })
+	eq(call_stack[1], { 2024, 1, 1, "Fake Input: D1Y2024" })
+	eq(call_stack[2], { 2024, 1, 2, "Fake Input: D1Y2024" })
 
 	vim.cmd("AocTest 2024 3")
-	eq(call_stack[3], { 3, 1, "Fake Input: D3Y2024", 2024 })
-	eq(call_stack[4], { 3, 2, "Fake Input: D3Y2024", 2024 })
+	eq(call_stack[3], { 2024, 3, 1, "Fake Input: D3Y2024" })
+	eq(call_stack[4], { 2024, 3, 2, "Fake Input: D3Y2024" })
 end
 
 T["Aoc menu"] = MiniTest.new_set {}

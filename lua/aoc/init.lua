@@ -103,7 +103,7 @@ function M.setup ()
 			if conf.get.command then
 				return cmd.test_challenge_with_command(day, year, level, input, conf.get.command)
 			end
-			return conf.get.callback(day, level, input, year)
+			return conf.get.callback(year, day, level, input)
 		end
 
 		local api, storage = require "aoc.api", require "aoc.storage"
