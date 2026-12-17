@@ -159,6 +159,8 @@ local function show_results (lines)
 		M._results_buf = vim.api.nvim_create_buf(false, true)
 	end
 
+	-- the buffer is read only while it is shown, so it has to be opened for writing again
+	vim.bo[M._results_buf].modifiable = true
 	vim.api.nvim_buf_set_lines(M._results_buf, 0, -1, false, lines)
 	vim.bo[M._results_buf].modifiable = false
 

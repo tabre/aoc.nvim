@@ -32,11 +32,17 @@ local T = MiniTest.new_set {
 				write_cached_page = function () end,
 			}
 			package.loaded["aoc.api"] = api
+			cmd._results_buf = nil
 		end,
 		post_case = function ()
 			vim.fn.delete("2026", "rf")
 			vim.fn.delete("test_inputs", "rf")
 			package.loaded["aoc.api"] = nil
+
+			if cmd._results_buf and vim.api.nvim_buf_is_valid(cmd._results_buf) then
+				vim.api.nvim_buf_delete(cmd._results_buf, { force = true })
+			end
+			cmd._results_buf = nil
 		end,
 	},
 }
@@ -116,6 +122,16 @@ T["results are presented in a scratch buffer"] = function ()
 		"Advent of Code 2026 — Day 1",
 		"Part 1: 42 — correct! — part 2 unlocked",
 		"Part 2: (no answer)",
+	})
+
+	-- the same buffer is reused for the next run, so it has to be writable again
+	cmd.present_results(2026, 2, {
+		{ level = 1, answer = "43", verdict = { status = "wrong", unlock = false } },
+	})
+
+	eq(vim.api.nvim_buf_get_lines(cmd._results_buf, 0, -1, false), {
+		"Advent of Code 2026 — Day 2",
+		"Part 1: 43 — wrong",
 	})
 end
 
