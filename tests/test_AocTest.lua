@@ -89,7 +89,8 @@ T["Run Tests"]["Runs callback for both parts"] = function ()
 	eq(call_stack[1], { 1, 1, "Fake Input: D1Y2015", 2015 })
 	eq(call_stack[2], { 1, 2, "Fake Input: D1Y2015", 2015 })
 
-	vim.cmd("AocTest 13")
+	-- the year comes first, so a day must follow it
+	vim.cmd("AocTest 2015 13")
 	eq(call_stack[3], { 13, 1, "Fake Input: D13Y2015", 2015 })
 	eq(call_stack[4], { 13, 2, "Fake Input: D13Y2015", 2015 })
 
@@ -131,7 +132,7 @@ T["Run Tests"]["Runs vim.system with formatted command"] = function ()
 		}
 	end
 
-	vim.cmd("AocTest 19 2025")
+	vim.cmd("AocTest 2025 19")
 	eq(cmd_stack, {
 		{ "19", "1", "Fake Input: D19Y2025", "2025" },
 		{ "19", "2", "Fake Input: D19Y2025", "2025" },
@@ -146,6 +147,26 @@ T["Run Tests"]["Runs vim.system with formatted command"] = function ()
 		{ level = 1, answer = "Fake Result", verdict = { status = "wrong", unlock = false } },
 		{ level = 2, answer = "Fake Result", verdict = { status = "wrong", unlock = false } },
 	})
+end
+
+T["Run Tests"]["the year is the first argument"] = function ()
+	local call_stack = {}
+	conf:_test_config {
+		inputs_dir = "test_inputs",
+		callback = function (day, level, input, year)
+			table.insert(call_stack, { day, level, input, year })
+			return nil
+		end,
+	}
+
+	-- a lone year takes today's day
+	vim.cmd("AocTest 2024")
+	eq(call_stack[1], { 1, 1, "Fake Input: D1Y2024", 2024 })
+	eq(call_stack[2], { 1, 2, "Fake Input: D1Y2024", 2024 })
+
+	vim.cmd("AocTest 2024 3")
+	eq(call_stack[3], { 3, 1, "Fake Input: D3Y2024", 2024 })
+	eq(call_stack[4], { 3, 2, "Fake Input: D3Y2024", 2024 })
 end
 
 T["Aoc menu"] = MiniTest.new_set {}
@@ -184,6 +205,24 @@ T["Aoc menu"]["picks a year, then a day within it"] = function ()
 
 	eq(prompts, { "Advent of Code. Pick a year", "Advent of Code 2015. Pick a day" })
 	eq(pulled, { { 1, 2015 } })
+end
+
+T["Aoc command"] = MiniTest.new_set {}
+
+T["Aoc command"]["the year is the first argument"] = function ()
+	conf:_test_config { inputs_dir = "test_inputs" }
+
+	local pulled = {}
+	cmd.pull_up_challenge = function (day, year, _)
+		table.insert(pulled, { day, year })
+	end
+
+	-- a lone year takes today's day
+	vim.cmd("Aoc 2024")
+	eq(pulled, { { 1, 2024 } })
+
+	vim.cmd("Aoc 2024 3")
+	eq(pulled, { { 1, 2024 }, { 3, 2024 } })
 end
 
 return T

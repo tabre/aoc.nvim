@@ -22,8 +22,9 @@ function M.setup ()
 	vim.api.nvim_create_autocmd("DirChanged", auopts)
 
 	-- :Aoc (no args) picks a year, then a day within it.
-	-- :Aoc DD to pull up challenge for specific day this year.
-	-- :Aoc DD YY to pull up challenge for a specific day on a specific year
+	-- :Aoc YY to pull up the challenge for today's day in a specific year.
+	-- :Aoc YY DD to pull up challenge for a specific day on a specific year
+	-- arguments are always the year first, then the day
 	vim.api.nvim_create_user_command("Aoc", function (args)
 		local time, conf = require "aoc.time", require "aoc.config"
 		local menu = require "aoc.menu"
@@ -46,8 +47,8 @@ function M.setup ()
 		end
 
 		local td = time:today()
-		local day = tonumber(args.fargs[1]) or td.day
-		local year = tonumber(args.fargs[2]) or conf.get.year
+		local year = tonumber(args.fargs[1]) or conf.get.year
+		local day = tonumber(args.fargs[2]) or td.day
 
 		local valid, msg = time:is_date_valid(day, year, false)
 		if valid then
@@ -78,6 +79,8 @@ function M.setup ()
 		api.set_session(session)
 	end, {})
 
+	-- :AocTest [YY [DD]] runs the solution for a day and submits both parts, part 1 first.
+	-- arguments are always the year first, then the day
 	vim.api.nvim_create_user_command("AocTest", function (args)
 		local conf = require "aoc.config"
 		if not conf:check() then
@@ -86,8 +89,8 @@ function M.setup ()
 
 		local time = require "aoc.time"
 		local td = time:today()
-		local day = tonumber(args.fargs[1]) or td.day
-		local year = tonumber(args.fargs[2]) or conf.get.year
+		local year = tonumber(args.fargs[1]) or conf.get.year
+		local day = tonumber(args.fargs[2]) or td.day
 
 		local cmd = require "aoc.commands"
 		local id = conf.get.inputs_dir

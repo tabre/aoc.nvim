@@ -23,6 +23,18 @@ The puzzle file is only rewritten when the page on the server has changed, so no
 
 Star counts come from each year's calendar page, one request per year, cached in `stars.json` in the plugin's data directory. A year is requested the first time the menu is opened, then refreshed at most once an hour; until a page has been fetched the answers this plugin submitted are used instead.
 
+## Commands
+
+Arguments are always the year first, then the day, and a missing argument falls back to today's date:
+
+```
+:Aoc 2024          # today's day of 2024
+:Aoc 2024 3        # day 3 of 2024
+:AocTest 2024 3    # run the solution for day 3 of 2024 and submit the answers
+```
+
+Parts come last. `:AocTest` runs part 1 then part 2, so a config command that uses `{year}`, `{day}`, `{level}` in that order matches it.
+
 ## How to set up
 Advent of Code uses OAuth for user authentication. In order to communicate with the API for data that's
 specific to you, the plugin needs a cookie to authenticate. To set this up you must:
