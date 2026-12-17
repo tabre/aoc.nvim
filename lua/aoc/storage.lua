@@ -26,11 +26,11 @@ function M.get_answers ()
 end
 
 ---Get the answer for a specific part of a challenge. Returns nil when it is unknown.
----@param day integer
 ---@param year integer
+---@param day integer
 ---@param level 1|2
 ---@return string?
-function M.get_answer (day, year, level)
+function M.get_answer (year, day, level)
 	local answers = M.get_answers()
 
 	local year_node = answers[tostring(year)]
@@ -53,7 +53,7 @@ local function add_or_insert (tbl, value, ...)
 	node[k] = value
 end
 
-function M.set_answer (day, year, level, answer)
+function M.set_answer (year, day, level, answer)
 	local current_answers = M.get_answers()
 
 	-- current_answers[year][day][level] = answer

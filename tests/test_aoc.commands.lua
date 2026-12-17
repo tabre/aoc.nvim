@@ -20,7 +20,7 @@ local T = MiniTest.new_set {
 				is_logged_in = function ()
 					return true
 				end,
-				get_challenge_input = function (day, year)
+				get_challenge_input = function (year, day)
 					return string.format("Fake Input: D%dY%d", day, year)
 				end,
 				get_challenge_page = function ()
@@ -42,14 +42,14 @@ local T = MiniTest.new_set {
 }
 
 T["pull_up_challenge creates the day folder in the current directory"] = function ()
-	cmd.pull_up_challenge(1, 2026, "")
+	cmd.pull_up_challenge(2026, 1, "")
 	fin(function ()
 		vim.cmd "bd!"
 	end)
 
 	eq(vim.fn.filereadable("2026/day01/input.txt"), 1)
 	eq(vim.fn.readfile("2026/day01/input.txt")[1], "Fake Input: D1Y2026")
-	eq(cmd.has_input(1, 2026, ""), true)
+	eq(cmd.has_input(2026, 1, ""), true)
 
 	local puzzle = vim.fn.readfile("2026/day01/puzzle.md")
 	eq(puzzle[1], "# Day 1: The Half-Witted Sleigh")
@@ -68,7 +68,7 @@ T["the input is saved as lines"] = function ()
 		return "167\n250\n317"
 	end
 
-	cmd.download_input(3, 2026, "")
+	cmd.download_input(2026, 3, "")
 
 	local saved = table.concat(vim.fn.readfile("2026/day03/input.txt"), "\n")
 	eq(saved, "167\n250\n317")
@@ -77,12 +77,12 @@ T["the input is saved as lines"] = function ()
 	eq(string.find(saved, "\0", 1, true) == nil, true)
 
 	-- reading it back gives the same text
-	eq(cmd.load_input(3, 2026, ""), "167\n250\n317")
+	eq(cmd.load_input(2026, 3, ""), "167\n250\n317")
 end
 
 T["the puzzle is only rewritten when the page changed"] = function ()
 	-- a configured inputs_dir still nests the year folders under it
-	cmd.pull_up_challenge(2, 2026, "test_inputs")
+	cmd.pull_up_challenge(2026, 2, "test_inputs")
 	fin(function ()
 		vim.cmd "bd!"
 	end)
@@ -92,14 +92,14 @@ T["the puzzle is only rewritten when the page changed"] = function ()
 	api.read_cached_page = function ()
 		return mock_page
 	end
-	cmd.pull_up_challenge(2, 2026, "test_inputs")
+	cmd.pull_up_challenge(2026, 2, "test_inputs")
 	eq(vim.fn.readfile("test_inputs/2026/day02/puzzle.md")[1], "sentinel")
 
 	-- a changed page (like a part 2 unlock) re-renders the file
 	api.get_challenge_page = function ()
 		return '<article class="day-desc"><p>New part two.</p></article>'
 	end
-	cmd.pull_up_challenge(2, 2026, "test_inputs")
+	cmd.pull_up_challenge(2026, 2, "test_inputs")
 
 	local puzzle = vim.fn.readfile("test_inputs/2026/day02/puzzle.md")
 	eq(puzzle[1], "# Advent of Code 2026 — Day 2")
@@ -107,7 +107,7 @@ T["the puzzle is only rewritten when the page changed"] = function ()
 end
 
 T["results are presented in a scratch buffer"] = function ()
-	cmd.present_results(1, 2026, {
+	cmd.present_results(2026, 1, {
 		{ level = 1, answer = "42", verdict = { status = "correct", unlock = true } },
 		{ level = 2, answer = nil },
 	})

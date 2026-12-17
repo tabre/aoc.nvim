@@ -7,7 +7,7 @@ M._session_file = data_dir .. "session.txt"
 M._pages_dir = data_dir .. "pages"
 M._stars_file = data_dir .. "stars.json"
 
-local function page_cache_fname (day, year)
+local function page_cache_fname (year, day)
 	return string.format("%s/%d-%d.html", M._pages_dir, year, day)
 end
 
@@ -45,7 +45,7 @@ local function session_cookie ()
 	return "session=" .. value
 end
 
-local function challenge_url (day, year, attach)
+local function challenge_url (year, day, attach)
 	local out = string.format("https://adventofcode.com/%d/day/%d", year, day)
 	if attach then
 		return out .. "/" .. attach
@@ -54,20 +54,20 @@ local function challenge_url (day, year, attach)
 end
 
 ---Opens the challenge in the user's browser
----@param day integer
 ---@param year integer
-function M.open_challenge_info (day, year)
-	vim.ui.open(challenge_url(day, year))
+---@param day integer
+function M.open_challenge_info (year, day)
+	vim.ui.open(challenge_url(year, day))
 end
 
 ---Retrieves the input for the challenge of a specific day and year.
----@param day integer
 ---@param year integer
+---@param day integer
 ---@return string
-function M.get_challenge_input (day, year)
+function M.get_challenge_input (year, day)
 	local curl = require "plenary.curl"
 
-	local response = curl.get(challenge_url(day, year, "input"), {
+	local response = curl.get(challenge_url(year, day, "input"), {
 		headers = {
 			["Cookie"] = session_cookie(),
 		},
@@ -76,14 +76,14 @@ function M.get_challenge_input (day, year)
 end
 
 ---Retrieves the HTML of the challenge page. Falls back to the cached copy when the request fails.
----@param day integer
 ---@param year integer
+---@param day integer
 ---@return string?
-function M.get_challenge_page (day, year)
-	local cached = M.read_cached_page(day, year)
+function M.get_challenge_page (year, day)
+	local cached = M.read_cached_page(year, day)
 
 	local ok, response = pcall(function ()
-		return require("plenary.curl").get(challenge_url(day, year), {
+		return require("plenary.curl").get(challenge_url(year, day), {
 			headers = {
 				["Cookie"] = session_cookie(),
 			},
@@ -97,11 +97,11 @@ function M.get_challenge_page (day, year)
 end
 
 ---Reads the cached HTML of a challenge page. Returns nil when there is no cache.
----@param day integer
 ---@param year integer
+---@param day integer
 ---@return string?
-function M.read_cached_page (day, year)
-	local fname = page_cache_fname(day, year)
+function M.read_cached_page (year, day)
+	local fname = page_cache_fname(year, day)
 	if vim.fn.filereadable(fname) == 0 then
 		return nil
 	end
@@ -111,15 +111,15 @@ function M.read_cached_page (day, year)
 end
 
 ---Writes the HTML of a challenge page to the cache.
----@param day integer
 ---@param year integer
+---@param day integer
 ---@param html string
-function M.write_cached_page (day, year, html)
+function M.write_cached_page (year, day, html)
 	if vim.fn.isdirectory(M._pages_dir) == 0 then
 		vim.fn.mkdir(M._pages_dir, "p")
 	end
 
-	vim.fn.writefile(vim.split(html, "\n"), page_cache_fname(day, year))
+	vim.fn.writefile(vim.split(html, "\n"), page_cache_fname(year, day))
 end
 
 ---Reads the cached star counts. Returns an empty table when it is missing or corrupt.
@@ -265,17 +265,17 @@ end
 
 ---Sends a POST request to Advent Of Code with the level & answer in 
 ---form data and returns the parsed verdict.
----@param day integer day index
 ---@param year integer year index
----@param answer string the answer captured from the user's solution
+---@param day integer day index
 ---@param level 1|2 submits to level 1 if false
+---@param answer string the answer captured from the user's solution
 ---@return { status: "correct"|"wrong"|"rate_limited", unlock: boolean, message: string }
-function M.submit_answer (day, year, answer, level)
+function M.submit_answer (year, day, level, answer)
 	local curl = require "plenary.curl"
 
 	local formdata = string.format("level=%d&answer=%s", level, answer)
 
-	local response = curl.post(challenge_url(day, year, "answer"), {
+	local response = curl.post(challenge_url(year, day, "answer"), {
 		headers = {
 			["Content-Type"] = "application/x-www-form-urlencoded",
 			["Cookie"] = session_cookie(),

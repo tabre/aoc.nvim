@@ -10,16 +10,16 @@ local T = MiniTest.new_set {
 	hooks = {
 		pre_case = function ()
 			time = require "aoc.time"
-			time:_test_today(1, 12, 2015)
+			time:_test_today(2015, 12, 1)
 
 			conf = require "aoc.config"
 
 			api = require "aoc.api"
-			api.get_challenge_input = function (day, year)
+			api.get_challenge_input = function (year, day)
 				return string.format("Fake Input: D%dY%d", day, year)
 			end
-			api.submit_answer = function (day, year, answer, level)
-				table.insert(submitted_answer_stack, { day, year, answer, level })
+			api.submit_answer = function (year, day, level, answer)
+				table.insert(submitted_answer_stack, { year, day, level, answer })
 				if answer == "Result 1" then
 					return { status = "correct", unlock = false }
 				end
@@ -27,13 +27,13 @@ local T = MiniTest.new_set {
 			end
 
 			storage = require "aoc.storage"
-			storage.set_answer = function (day, year, level, answer)
-				table.insert(stored_answers, { day, year, level, answer })
+			storage.set_answer = function (year, day, level, answer)
+				table.insert(stored_answers, { year, day, level, answer })
 			end
 
 			cmd = require "aoc.commands"
-			cmd.present_results = function (day, year, results)
-				table.insert(presented_results, { day, year, results })
+			cmd.present_results = function (year, day, results)
+				table.insert(presented_results, { year, day, results })
 			end
 
 			aoc = require "aoc"
@@ -96,14 +96,14 @@ T["Run Tests"]["Runs callback for both parts"] = function ()
 
 	-- only non-empty answers are submitted
 	eq(submitted_answer_stack, {
-		{ 1, 2015, "Result 1", 1 },
-		{ 13, 2015, "Result 1", 1 },
+		{ 2015, 1, 1, "Result 1" },
+		{ 2015, 13, 1, "Result 1" },
 	})
 
 	-- correct answers are stored so the day picker can show stars
 	eq(stored_answers, {
-		{ 1, 2015, 1, "Result 1" },
-		{ 13, 2015, 1, "Result 1" },
+		{ 2015, 1, 1, "Result 1" },
+		{ 2015, 13, 1, "Result 1" },
 	})
 
 	eq(presented_results[1][3], {
@@ -139,8 +139,8 @@ T["Run Tests"]["Runs vim.system with formatted command"] = function ()
 	})
 
 	eq(submitted_answer_stack, {
-		{ 19, 2025, "Fake Result", 1 },
-		{ 19, 2025, "Fake Result", 2 },
+		{ 2025, 19, 1, "Fake Result" },
+		{ 2025, 19, 2, "Fake Result" },
 	})
 
 	eq(presented_results[1][3], {
@@ -175,8 +175,8 @@ T["Aoc menu"]["picks a year, then a day within it"] = function ()
 	conf:_test_config { inputs_dir = "test_inputs" }
 
 	local pulled = {}
-	cmd.pull_up_challenge = function (day, year, _)
-		table.insert(pulled, { day, year })
+	cmd.pull_up_challenge = function (year, day, _)
+		table.insert(pulled, { year, day })
 	end
 
 	-- the menus are recorded instead of opened, so both on_select callbacks can be run
@@ -204,7 +204,7 @@ T["Aoc menu"]["picks a year, then a day within it"] = function ()
 	vim.cmd("Aoc")
 
 	eq(prompts, { "Advent of Code. Pick a year", "Advent of Code 2015. Pick a day" })
-	eq(pulled, { { 1, 2015 } })
+	eq(pulled, { { 2015, 1 } })
 end
 
 T["Aoc command"] = MiniTest.new_set {}
@@ -213,16 +213,16 @@ T["Aoc command"]["the year is the first argument"] = function ()
 	conf:_test_config { inputs_dir = "test_inputs" }
 
 	local pulled = {}
-	cmd.pull_up_challenge = function (day, year, _)
-		table.insert(pulled, { day, year })
+	cmd.pull_up_challenge = function (year, day, _)
+		table.insert(pulled, { year, day })
 	end
 
 	-- a lone year takes today's day
 	vim.cmd("Aoc 2024")
-	eq(pulled, { { 1, 2024 } })
+	eq(pulled, { { 2024, 1 } })
 
 	vim.cmd("Aoc 2024 3")
-	eq(pulled, { { 1, 2024 }, { 3, 2024 } })
+	eq(pulled, { { 2024, 1 }, { 2024, 3 } })
 end
 
 return T

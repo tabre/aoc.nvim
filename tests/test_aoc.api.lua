@@ -119,12 +119,12 @@ T["Challenge Data"]["getting challenge information"] = function ()
 	finally(function ()
 		vim.ui.open = og_open
 	end)
-	api.open_challenge_info(1, 2025)
+	api.open_challenge_info(2025, 1)
 end
 
 T["Challenge Data"]["getting challenge input"] = function ()
 	api.set_session "Fake Cookie"
-	local challenge_input = api.get_challenge_input(1, 2025)
+	local challenge_input = api.get_challenge_input(2025, 1)
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1/input")
 	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 	expect.equality(challenge_input, "This is a fake response")
@@ -133,30 +133,30 @@ end
 T["Challenge Data"]["getting the challenge page"] = function ()
 	api.set_session "Fake Cookie"
 
-	api.get_challenge_page(1, 2025)
+	api.get_challenge_page(2025, 1)
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1")
 	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 
 	-- falls back to the cached copy when the request fails
-	api.write_cached_page(1, 2025, "cached html")
+	api.write_cached_page(2025, 1, "cached html")
 	mock_get_fails = true
-	expect.equality(api.get_challenge_page(1, 2025), "cached html")
+	expect.equality(api.get_challenge_page(2025, 1), "cached html")
 end
 
 T["Challenge Data"]["the page cache round trips"] = function ()
-	api.write_cached_page(3, 2024, "line one\nline two")
-	expect.equality(api.read_cached_page(3, 2024), "line one\nline two")
-	expect.equality(api.read_cached_page(9, 2015), nil)
+	api.write_cached_page(2024, 3, "line one\nline two")
+	expect.equality(api.read_cached_page(2024, 3), "line one\nline two")
+	expect.equality(api.read_cached_page(2015, 9), nil)
 end
 
 T["Challenge Data"]["the cookie gets the session name on it"] = function ()
 	api.set_session "Fake Cookie"
-	api.get_challenge_input(1, 2025)
+	api.get_challenge_input(2025, 1)
 	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 
 	-- a value that already names the cookie is left as it is
 	api.set_session "session=Fake Cookie"
-	api.get_challenge_input(1, 2025)
+	api.get_challenge_input(2025, 1)
 	expect.equality(last_request.opts.headers.Cookie, "session=Fake Cookie")
 end
 
@@ -256,14 +256,14 @@ T["Challenge Data"]["submitting answers"] = function ()
 	api.set_session "Fake Cookie"
 
 	mock_response_body = "<article><p>Your answer <code>6969</code> is correct!</p></article>"
-	local verdict = api.submit_answer(1, 2025, "6969", 1)
+	local verdict = api.submit_answer(2025, 1, 1, "6969")
 	expect.equality(last_request.url, "https://adventofcode.com/2025/day/1/answer")
 	expect.equality(last_request.opts.body, "level=1&answer=6969")
 	expect.equality(last_request.opts.headers["Content-Type"], "application/x-www-form-urlencoded")
 	expect.equality(verdict.status, "correct")
 
 	mock_response_body = "<article><p>Your answer <code>8008135</code> is incorrect.</p></article>"
-	verdict = api.submit_answer(7, 2020, "8008135", 2)
+	verdict = api.submit_answer(2020, 7, 2, "8008135")
 	expect.equality(last_request.opts.headers["Content-Type"], "application/x-www-form-urlencoded")
 	expect.equality(last_request.url, "https://adventofcode.com/2020/day/7/answer")
 	expect.equality(last_request.opts.body, "level=2&answer=8008135")

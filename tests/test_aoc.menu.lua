@@ -31,7 +31,7 @@ local T = MiniTest.new_set {
 			requested = {}
 
 			time = require "aoc.time"
-			time:_test_today(15, 12, 2026)
+			time:_test_today(2026, 12, 15)
 		end,
 	},
 }

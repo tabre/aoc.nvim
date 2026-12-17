@@ -1,6 +1,6 @@
 local M = {}
 
-function M.is_date_valid(day, month, year)
+function M.is_date_valid(year, month, day)
 	if month ~= 12 then
 		return false, "Advent of Code is not available yet. Wait for December!"
 	end

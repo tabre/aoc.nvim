@@ -38,7 +38,7 @@ function M.setup ()
 						string.format("Advent of Code %d. Pick a day", item.year),
 						menu.build_items(item.year),
 						function (day)
-							require("aoc.commands").pull_up_challenge(day.day, item.year, conf.get.inputs_dir)
+							require("aoc.commands").pull_up_challenge(item.year, day.day, conf.get.inputs_dir)
 						end
 					)
 				end
@@ -50,9 +50,9 @@ function M.setup ()
 		local year = tonumber(args.fargs[1]) or conf.get.year
 		local day = tonumber(args.fargs[2]) or td.day
 
-		local valid, msg = time:is_date_valid(day, year, false)
+		local valid, msg = time:is_date_valid(year, day, false)
 		if valid then
-			require("aoc.commands").pull_up_challenge(day, year, conf.get.inputs_dir)
+			require("aoc.commands").pull_up_challenge(year, day, conf.get.inputs_dir)
 		else
 			Err(msg)
 		end
@@ -94,14 +94,14 @@ function M.setup ()
 
 		local cmd = require "aoc.commands"
 		local id = conf.get.inputs_dir
-		if not cmd.has_input(day, year, id) then
-			cmd.download_input(day, year, id)
+		if not cmd.has_input(year, day, id) then
+			cmd.download_input(year, day, id)
 		end
-		local input = cmd.load_input(day, year, id)
+		local input = cmd.load_input(year, day, id)
 
 		local function action (level)
 			if conf.get.command then
-				return cmd.test_challenge_with_command(day, year, level, input, conf.get.command)
+				return cmd.test_challenge_with_command(year, day, level, input, conf.get.command)
 			end
 			return conf.get.callback(year, day, level, input)
 		end
@@ -114,16 +114,16 @@ function M.setup ()
 			local row = { level = level, answer = answer }
 
 			if answer and answer ~= "" then
-				row.verdict = api.submit_answer(day, year, answer, level)
+				row.verdict = api.submit_answer(year, day, level, answer)
 				if row.verdict.status == "correct" then
-					storage.set_answer(day, year, level, answer)
+					storage.set_answer(year, day, level, answer)
 				end
 			end
 
 			table.insert(results, row)
 		end
 
-		cmd.present_results(day, year, results)
+		cmd.present_results(year, day, results)
 	end, {
 		nargs = "*",
 	})

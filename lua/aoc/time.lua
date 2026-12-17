@@ -2,13 +2,13 @@ local M = {
 	_today = os.date "*t",
 }
 
-function M:_test_today (day, month, year)
+function M:_test_today (year, month, day)
 	self._today = os.date(
 		"*t",
 		os.time {
-			day = day,
-			month = month,
 			year = year,
+			month = month,
+			day = day,
 		}
 	)
 end
@@ -21,7 +21,7 @@ function M.challenge_count (year)
 	return year >= 2025 and 12 or 25
 end
 
-function M:is_date_valid (day, year, check_month)
+function M:is_date_valid (year, day, check_month)
 	if check_month and self._today.month ~= 12 then
 		return false, "Advent of Code is not available yet. Wait for December!"
 	end
