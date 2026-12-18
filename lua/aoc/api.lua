@@ -198,9 +198,8 @@ end
 
 ---Requests the calendar page for a year and caches what it says about stars.
 ---@param year integer
----@param cb fun(days: table?)|nil When given the request is async and this returns nothing
 ---@return table? The parsed counts, or nil when there is no session, the request fails, or the page is not for an account
-function M.fetch_stars (year, cb)
+function M.fetch_stars (year)
 	if not M.is_logged_in() then
 		return nil
 	end
@@ -219,16 +218,6 @@ function M.fetch_stars (year, cb)
 		local days = M.parse_stars(html)
 		M.write_star_cache(year, days)
 		return days
-	end
-
-	if cb then
-		require("plenary.curl").get(url, {
-			headers = headers,
-			cb = function (response)
-				cb(update(response.body))
-			end,
-		})
-		return nil
 	end
 
 	local ok, response = pcall(function ()

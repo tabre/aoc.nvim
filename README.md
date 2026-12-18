@@ -23,7 +23,7 @@ The puzzle file is only rewritten when the page on the server has changed, so no
 
 Part two only appears on a challenge page once part one is done, so `:AocTest` fetches the page again when part one comes back correct or already complete and updates `puzzle.md` from it.
 
-Star counts come from each year's calendar page, one request per year, cached in `stars.json` in the plugin's data directory. A year is requested the first time the menu is opened, then refreshed at most once an hour; until a page has been fetched the answers this plugin submitted are used instead.
+Star counts come from each year's calendar page, one request per year, cached in `stars.json` in the plugin's data directory. `:Aoc` requests a year the first time it is opened and refreshes it at most once an hour, so the counts shown are current. A year that cannot be requested keeps what was cached, and until a page has been fetched the answers this plugin submitted are used instead.
 
 ## Commands
 

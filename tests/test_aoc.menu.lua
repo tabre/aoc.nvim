@@ -5,6 +5,7 @@ local time
 local answers = {}
 local star_cache = {}
 local requested = {}
+local fetched = {}
 
 local T = MiniTest.new_set {
 	hooks = {
@@ -18,9 +19,9 @@ local T = MiniTest.new_set {
 				get_star_cache = function ()
 					return star_cache
 				end,
-				fetch_stars = function (year, cb)
-					table.insert(requested, { year, cb ~= nil })
-					return nil
+				fetch_stars = function (year)
+					table.insert(requested, year)
+					return fetched[tostring(year)]
 				end,
 			}
 			menu = require "aoc.menu"
@@ -29,6 +30,7 @@ local T = MiniTest.new_set {
 			answers = {}
 			star_cache = {}
 			requested = {}
+			fetched = {}
 
 			time = require "aoc.time"
 			time:_test_today(2026, 12, 15)
@@ -70,11 +72,11 @@ T["uncached years are requested and cached ones are not"] = function ()
 	menu.build_years()
 	eq(requested, {})
 
-	-- a stale entry is refreshed in the background
+	-- a stale entry is requested again so the counts shown are current
 	star_cache["2025"] = { fetched = os.time() - 7200, days = {} }
 	requested = {}
 	menu.build_years()
-	eq(requested, { { 2025, true } })
+	eq(requested, { 2025 })
 end
 
 T["Building items for years before 2025"] = function ()
@@ -121,23 +123,11 @@ T["the calendar page is preferred over the stored answers"] = function ()
 end
 
 T["the first open shows what a fetch returns"] = function ()
-	-- the mock returns the parsed days, so menu must store them in the cache shape it reads back
-	local mock = package.loaded["aoc.api"]
-	mock.fetch_stars = function (year, cb)
-		table.insert(requested, { year, cb ~= nil })
-		if year == 2024 then
-			local days = { ["1"] = 2 }
-			if cb then
-				cb(days)
-			end
-			return days
-		end
-
-		return nil
-	end
+	-- the mock returns these days, so menu must store them in the cache shape it reads back
+	fetched["2024"] = { ["1"] = 2 }
 
 	local items = menu.build_years()
-	eq(items[1].label, "2026")
+	eq(#requested, 12)
 
 	local found
 	for _, item in ipairs(items) do
@@ -146,6 +136,24 @@ T["the first open shows what a fetch returns"] = function ()
 		end
 	end
 	eq(found, "2024 ★2")
+end
+
+T["a stale year is requested before its label is built"] = function ()
+	fetched["2026"] = { ["1"] = 2, ["2"] = 2 }
+
+	star_cache["2026"] = { fetched = os.time() - 7200, days = {} }
+	star_cache["2025"] = { fetched = os.time() - 7200, days = { ["1"] = 1 } }
+
+	local items = menu.build_years()
+	eq(items[1].label, "2026 ★4")
+
+	-- a year that cannot be requested keeps what it had cached
+	eq(items[2].label, "2025 ★1")
+
+	-- the day picker shows the same counts
+	local days = menu.build_items(2026)
+	eq(days[1].label, "★★ Day 1")
+	eq(days[2].label, "★★ Day 2")
 end
 
 T["Opening a menu shows the header and one row per item"] = function ()

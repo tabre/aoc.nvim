@@ -77,9 +77,6 @@ local mock_curl = {
 		local response = {
 			body = mock_response_body,
 		}
-		if opts.cb then
-			opts.cb(response)
-		end
 		return response
 	end,
 
@@ -219,20 +216,6 @@ T["Challenge Data"]["fetching stars caches what the page says"] = function ()
 	-- nothing is requested without a session
 	vim.fn.delete(api._session_file)
 	expect.equality(api.fetch_stars(2015), nil)
-end
-
-T["Challenge Data"]["async star requests use the callback"] = function ()
-	api.set_session "Fake Cookie"
-	mock_response_body =
-		'<div class="user">someone</div><a aria-label="Day 2, two stars" href="/2024/day/2" class="calendar-day2 calendar-verycomplete">art</a>'
-
-	local got
-	expect.equality(api.fetch_stars(2024, function (days)
-		got = days
-	end), nil)
-
-	expect.equality(last_request.url, "https://adventofcode.com/2024")
-	expect.equality(got, { ["2"] = 2 })
 end
 
 T["Challenge Data"]["parsing verdicts"] = function ()
